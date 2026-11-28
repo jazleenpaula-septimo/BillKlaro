@@ -54,6 +54,6 @@
   --topbar-h: 64px;
   --bottomnav-h: 68px;
   --content-max: 1180px;
-  --dock-clear: 168px; /* keeps the last content clear of the floating Klari launcher */
+  --dock-clear: 192px; /* keeps the last content clear of the floating Klari launcher */
   --safe-b: env(safe-area-inset-bottom, 0px);
 }

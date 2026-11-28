@@ -70,7 +70,7 @@ export function PageHeader({ title, lead, eyebrow, actions, back, icon }: { titl
   )
 }
 
-export function Badge({ tone = 'mint', children }: { tone?: 'mint' | 'rose' | 'neutral' | 'amber'; children: ReactNode }) {
+export function Badge({ tone = 'mint', children }: { tone?: 'mint' | 'rose' | 'neutral' | 'amber' | 'solid'; children: ReactNode }) {
   return <span className={`badge badge--${tone}`}>{children}</span>
 }
 

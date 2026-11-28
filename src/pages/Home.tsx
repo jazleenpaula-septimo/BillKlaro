@@ -3,7 +3,7 @@ import { KlariMark } from '../components/Brand'
 import { BILLS, CHARGES, compare, mon } from '../data/bills'
 import { StackBar, DeltaPill } from '../components/Charts'
 import { Icon } from '../components/Icon'
-import { Badge, Card, LinkButton, Skeleton, useCountUp, useFakeLoad, useTitle } from '../components/ui'
+import { Badge, Card, LinkButton, useCountUp, useTitle } from '../components/ui'
 import { greeting, kwh, peso, pesoDelta, pct } from '../lib/format'
 import { useApp } from '../state/AppState'
 import { useAskKlari } from '../klari/hooks'
@@ -24,7 +24,6 @@ export default function Home() {
   useTitle('Home')
   const { user, bill, saved } = useApp()
   const ask = useAskKlari()
-  const { loading } = useFakeLoad()
   const c = compare(BILLS[1], BILLS[0])
   const top = [...bill.lines].sort((a, b) => b.amount - a.amount)[0]
   const name = user?.first && user.first !== 'Guest' ? `, ${user.first}` : ''
@@ -38,10 +37,7 @@ export default function Home() {
 
       <div className="home__grid">
         <section className="home__hero" aria-label="Your bill">
-          {loading ? (
-            <Card tone="mint" className="herocard"><Skeleton h={18} w={160} /><Skeleton h={48} w={240} /><Skeleton h={16} w={200} /><Skeleton h={14} r={7} /></Card>
-          ) : (
-            <Card tone="mint" className="herocard">
+          <Card tone="mint" className="herocard">
               <div className="herocard__top">
                 <div className="herocard__main">
                   <p className="herocard__label">Your bill · {bill.label}</p>
@@ -51,8 +47,7 @@ export default function Home() {
                 <LinkButton to="/bill" className="herocard__cta" icon="bill">View Bill Details</LinkButton>
               </div>
               <StackBar bill={bill} />
-            </Card>
-          )}
+          </Card>
         </section>
 
         <aside className="home__side" aria-label="Highlights">
@@ -68,7 +63,7 @@ export default function Home() {
             <span className="muted">{CHARGES[top.id].short} · {((top.amount / bill.total) * 100).toFixed(0)}% of {bill.label}</span>
           </div>
           <Card className="klaricard">
-            <div className="klaricard__head"><KlariMark size={36} /><div><b>Ask Klari</b><span className="muted">Try a question</span></div></div>
+            <div className="klaricard__head"><div><span className="klaricard__title"><b>Ask Klari</b><KlariMark size={28} /></span><span className="muted">Try a question</span></div></div>
             <div className="chips">
               {['Why is my generation charge ₱825?', 'How was my consumption calculated?', 'Did my bill go up?'].map((q) => (
                 <button key={q} type="button" className="chip" onClick={() => ask(q)}>{q}</button>

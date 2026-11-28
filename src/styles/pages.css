@@ -384,3 +384,18 @@ a.grow:hover, button.grow:hover { background: #f6faf6; }
 /* A month picker never needs more than ~440px: cap both parts so they don't stretch across wide pages. */
 .monthnav, .monthstrip { max-width: 440px; }
 @container page (min-width: 800px) { .monthpick .monthnav { flex: 0 1 340px; } }
+
+/* Current-bill marker: solid badge on the bill card, a dot under the current month in the strip. */
+.idcard__row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+.badge--solid { background: var(--emerald); color: #fff; }
+.monthstrip__now { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--emerald); margin-top: -2px; }
+/* Switching months cross-fades the content instead of flashing a placeholder. */
+.swap > * { animation: fade var(--t-base) var(--ease) both; }
+
+/* Title line of the Klari cards: the logo sits right after the text, above the subtitle. */
+.klaricard__title { display: inline-flex; align-items: center; gap: var(--s2); }
+.klaricard__title b { line-height: 1.2; }
+
+/* Superscript style: the logo is small and raised at the top-right of the title, like an exponent. */
+.klaricard__title { align-items: flex-start; gap: 2px; }
+.klaricard__title .kmark { width: 18px; height: 18px; margin-top: -5px; }

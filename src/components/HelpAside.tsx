@@ -9,8 +9,7 @@ export function HelpAside({ questions }: { questions: string[] }) {
     <aside className="helpaside" aria-label="Need a hand?">
       <div className="card card--plain">
         <div className="klaricard__head">
-          <KlariMark size={40} />
-          <div><b>Need a hand?</b><span className="muted">Ask Klari about your bill</span></div>
+          <div><span className="klaricard__title"><b>Need a hand?</b><KlariMark size={28} /></span><span className="muted">Ask Klari about your bill</span></div>
         </div>
         <div className="chips">
           {questions.map((q) => <button key={q} type="button" className="chip" onClick={() => ask(q)}>{q}</button>)}

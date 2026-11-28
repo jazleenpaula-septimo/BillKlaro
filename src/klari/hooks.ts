@@ -23,6 +23,7 @@ export function useBillFromQuery() {
   const [params] = useSearchParams()
   const { bill, setBillId } = useApp()
   const q = params.get('b')
-  useEffect(() => { if (q && findBill(q) && q !== bill.id) setBillId(q) }, [q, bill.id, setBillId])
+  // Runs when the link's bill changes only. Depending on the selected bill here would undo the user's own month choice.
+  useEffect(() => { if (q && findBill(q)) setBillId(q) }, [q, setBillId])
   return bill
 }

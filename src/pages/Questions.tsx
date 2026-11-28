@@ -110,14 +110,14 @@ export function PrepareQuestionPage() {
             <h2>{concernLabel}</h2>
             {d.concern === 'increase' && (
               <div className="form__grid">
-                <SelectField label="From" value={d.from} onChange={(e) => setD({ ...d, from: e.target.value })}>{BILLS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</SelectField>
-                <SelectField label="To" value={d.to} onChange={(e) => setD({ ...d, to: e.target.value })}>{BILLS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</SelectField>
+                <SelectField label="From" value={d.from} onChange={(e) => setD({ ...d, from: e.target.value })}>{BILLS.map((x) => <option key={x.id} value={x.id}>{x.label}{x.kind === 'current' ? ' (current)' : ''}</option>)}</SelectField>
+                <SelectField label="To" value={d.to} onChange={(e) => setD({ ...d, to: e.target.value })}>{BILLS.map((x) => <option key={x.id} value={x.id}>{x.label}{x.kind === 'current' ? ' (current)' : ''}</option>)}</SelectField>
               </div>
             )}
             {(d.concern === 'consumption' || d.concern === 'charge') && (
               <div className="form__grid">
                 <SelectField label="Bill" value={d.billId} onChange={(e) => { const nb = findBill(e.target.value)!; setD({ ...d, billId: nb.id, charge: nb.lines.some((l) => l.id === d.charge) ? d.charge : nb.lines[0].id }) }}>
-                  {BILLS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+                  {BILLS.map((b) => <option key={b.id} value={b.id}>{b.label}{b.kind === 'current' ? ' (current)' : ''}</option>)}
                 </SelectField>
                 {d.concern === 'charge' && (
                   <SelectField label="Charge" value={d.charge} onChange={(e) => setD({ ...d, charge: e.target.value as ChargeId })}>

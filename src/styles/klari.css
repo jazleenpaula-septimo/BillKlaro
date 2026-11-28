@@ -143,3 +143,32 @@
 .dock.is-dragging .dock__fab { box-shadow: 0 0 0 3px var(--cream), var(--shadow-3); }
 
 .dock__title { display: inline-flex; align-items: center; gap: var(--s2); }
+
+/* Launcher: label first, logo on the right. (The round phone version shows only the logo.) */
+.dock__fab { flex-direction: row-reverse; padding: 0 var(--s4) 0 var(--s5); }
+@media (max-width: 899px) { .dock__fab { padding: 0; } }
+
+/* Launcher sits a little higher by default so it clears host badges comfortably. */
+.dock { bottom: calc(var(--s6) + 80px); }
+.app--tablet .dock { bottom: calc(var(--s4) + 80px); }
+@media (max-width: 699px) { .dock { bottom: calc(var(--bottomnav-h) + var(--safe-b) + var(--s4) + 12px); } }
+
+.dock__title { align-items: flex-start; gap: 2px; }
+.dock__title .kmark { width: 20px; height: 20px; margin-top: -4px; }
+
+/* Launcher button (desktop pill): same superscript treatment. The round phone version keeps the large logo. */
+@media (min-width: 900px) {
+  .dock__fab:not(.is-open) .kmark { width: 20px; height: 20px; align-self: flex-start; margin: 13px 0 0 2px; }
+  .dock__fab:not(.is-open) { padding: 0 var(--s4) 0 var(--s5); }
+}
+
+/* Pull the raised logo right up against the label (the artwork has built-in side padding). */
+@media (min-width: 900px) {
+  .dock__fab:not(.is-open) { gap: 0; }
+  .dock__fab:not(.is-open) .kmark { margin: 13px 0 0 -4px; }
+}
+
+/* Close to the label, but never overlapping it. */
+@media (min-width: 900px) {
+  .dock__fab:not(.is-open) .kmark { margin: 13px 0 0 1px; }
+}

@@ -4,7 +4,7 @@ import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { BILLS, CHARGES, RATE_REFERENCE, bill as findBill, compare, mon } from '../data/bills'
 import { CompareBars, DeltaPill } from '../components/Charts'
 import { Icon } from '../components/Icon'
-import { Button, Card, LinkButton, Notice, PageHeader, Segmented, SelectField, Skeleton, useCountUp, useFakeLoad, useTitle } from '../components/ui'
+import { Button, Card, LinkButton, Notice, PageHeader, Segmented, SelectField, useCountUp, useTitle } from '../components/ui'
 import { kwh, peso, pesoDelta, pct, rate4 } from '../lib/format'
 import { useAskKlari } from '../klari/hooks'
 
@@ -23,7 +23,6 @@ export function ComparePage() {
   useTitle('Compare months')
   const ask = useAskKlari()
   const nav = useNavigate()
-  const { loading, reload } = useFakeLoad(350)
   const [params] = useSearchParams()
   const pick = (k: string, d: string) => (findBill(params.get(k) ?? '') ? (params.get(k) as string) : d)
   // Defaults to the latest month against the one before it; links from Klari can preselect any two.
@@ -44,20 +43,18 @@ export function ComparePage() {
       <PageHeader icon="chart" title="Compare Months" eyebrow="Two months. A clearer picture." />
       <Tabs />
       <div className="pickers">
-        <SelectField label="From" value={fromId} onChange={(e) => { setFromId(e.target.value); reload() }}>
-          {BILLS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+        <SelectField label="From" value={fromId} onChange={(e) => { setFromId(e.target.value) }}>
+          {BILLS.map((b) => <option key={b.id} value={b.id}>{b.label}{b.kind === 'current' ? ' (current)' : ''}</option>)}
         </SelectField>
         <button type="button" className="swapbtn" aria-label="Swap months" onClick={() => { setFromId(toId); setToId(fromId) }}><Icon name="swap" size={20} /></button>
-        <SelectField label="To" value={toId} onChange={(e) => { setToId(e.target.value); reload() }}>
-          {BILLS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+        <SelectField label="To" value={toId} onChange={(e) => { setToId(e.target.value) }}>
+          {BILLS.map((b) => <option key={b.id} value={b.id}>{b.label}{b.kind === 'current' ? ' (current)' : ''}</option>)}
         </SelectField>
       </div>
       {c.grouped && !same && <p className="muted small">These two bills are itemised differently, so their charges are compared by group.</p>}
 
       {same ? (
         <Notice tone="warn" role="alert">Choose two different months to compare.</Notice>
-      ) : loading ? (
-        <div className="compare__top"><Skeleton h={110} r={16} /><Skeleton h={110} r={16} /><Skeleton h={110} r={16} /></div>
       ) : (
         <>
           <div className="compare__top">

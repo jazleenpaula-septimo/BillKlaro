@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { BILLS, CHARGES } from '../data/bills'
 import { CONCERNS } from '../data/knowledge'
-import { KlariAvatar, KlariMark } from '../components/Brand'
+import { KlariMark } from '../components/Brand'
 import { Icon } from '../components/Icon'
 import { Button, IconButton, Modal } from '../components/ui'
 import { clock, kwh, peso } from '../lib/format'
@@ -28,7 +28,7 @@ export function BillContext({ compact }: { compact?: boolean }) {
       <label className="sr-only" htmlFor="kctx-bill">Bill Klari is looking at</label>
       <div className="kctx__select">
         <select id="kctx-bill" value={bill.id} onChange={(e) => setBillId(e.target.value)}>
-          {BILLS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+          {BILLS.map((b) => <option key={b.id} value={b.id}>{b.label}{b.kind === 'current' ? ' (current)' : ''}</option>)}
         </select>
         <Icon name="down" size={20} />
       </div>
@@ -133,9 +133,8 @@ export function ChatView({ variant, onNavigate }: { variant: 'page' | 'panel'; o
   return (
     <section className={`chat chat--${variant}`} aria-label="Chat with Klari">
       <header className="chat__head">
-        <KlariAvatar size={40} />
         <div className="chat__who">
-          <h2>Klari</h2>
+          <h2 className="klaricard__title">Klari<KlariMark size={20} /></h2>
           <p>Your billing assistant</p>
         </div>
         <Button variant="ghost" size="sm" icon="trash" onClick={() => setConfirm(true)}>Clear</Button>
@@ -318,7 +317,7 @@ export function KlariDock() {
   const side: 'left' | 'right' = free ? (free.x + 28 < view.w / 2 ? 'left' : 'right') : anchor?.side ?? 'right'
   const topPx = free ? free.y : anchor ? clampY(anchor.y * view.h, view.h) : null
   const vert: 'up' | 'down' = topPx === null || topPx + 28 > view.h / 2 ? 'up' : 'down'
-  const room = topPx === null ? view.h - 150 : vert === 'up' ? topPx - 20 : view.h - topPx - 56 - 20
+  const room = topPx === null ? view.h - 174 : vert === 'up' ? topPx - 20 : view.h - topPx - 56 - 20
   const place: CSSProperties = free
     ? { left: free.x, top: free.y, right: 'auto', bottom: 'auto' }
     : anchor
@@ -333,7 +332,7 @@ export function KlariDock() {
       <div className={`dock__panel${klariOpen ? ' is-open' : ''}`} role="dialog" aria-label="Klari chat" aria-hidden={!klariOpen} inert={!klariOpen}>
         <span className="dock__grab" aria-hidden="true" />
         <div className="dock__bar">
-          <span className="dock__title"><KlariMark tone="inverse" size={28} />Ask Klari</span>
+          <span className="dock__title">Ask Klari<KlariMark tone="inverse" size={28} /></span>
           {anchor && <IconButton icon="refresh" label="Reset button position" onClick={reset} />}
           <Link className="dock__expand" to="/ask" onClick={() => setKlariOpen(false)}>Open full page<Icon name="external" size={14} /></Link>
           <IconButton icon="x" label="Close chat" onClick={() => { setKlariOpen(false); btn.current?.focus() }} />

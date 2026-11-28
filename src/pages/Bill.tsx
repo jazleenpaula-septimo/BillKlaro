@@ -4,7 +4,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { BILLS, CHARGES, earlierBill, laterBill, lineAmount, mon, type ChargeId } from '../data/bills'
 import { Donut } from '../components/Charts'
 import { Icon } from '../components/Icon'
-import { Button, Card, EmptyState, IconButton, SelectField, LinkButton, Notice, PageHeader, Segmented, Skeleton, useCountUp, useFakeLoad, useTitle } from '../components/ui'
+import { Badge, Button, Card, EmptyState, IconButton, SelectField, LinkButton, Notice, PageHeader, Segmented, useCountUp, useTitle } from '../components/ui'
 import { kwh, peso, pesoDelta } from '../lib/format'
 import { useAskKlari, useBillFromQuery } from '../klari/hooks'
 import { useApp } from '../state/AppState'
@@ -16,7 +16,6 @@ export function BillPage() {
   const bill = useBillFromQuery()
   const { setBillId } = useApp()
   const ask = useAskKlari()
-  const { loading, reload } = useFakeLoad(350)
   const [sort, setSort] = useState<SortKey>('bill')
   const [calc, setCalc] = useState(() => window.location.hash === '#calculation')
   const total = useCountUp(bill.total, 650)
@@ -33,33 +32,33 @@ export function BillPage() {
       />
       <section className="monthpick" aria-label="Choose a bill">
         <div className="monthnav">
-          <IconButton icon="left" label={earlierBill(bill) ? `Earlier month: ${earlierBill(bill).label}` : 'No earlier bill'} disabled={!earlierBill(bill)} onClick={() => { setBillId(earlierBill(bill).id); reload() }} />
-          <SelectField label="Month" hideLabel value={bill.id} onChange={(e) => { setBillId(e.target.value); reload() }}>
+          <IconButton icon="left" label={earlierBill(bill) ? `Earlier month: ${earlierBill(bill).label}` : 'No earlier bill'} disabled={!earlierBill(bill)} onClick={() => { setBillId(earlierBill(bill).id) }} />
+          <SelectField label="Month" hideLabel value={bill.id} onChange={(e) => { setBillId(e.target.value) }}>
             {BILLS.map((b) => <option key={b.id} value={b.id}>{b.label}{b.kind === 'current' ? ' (current)' : ''}</option>)}
           </SelectField>
-          <IconButton icon="right" label={laterBill(bill) ? `Later month: ${laterBill(bill).label}` : 'No later bill'} disabled={!laterBill(bill)} onClick={() => { setBillId(laterBill(bill).id); reload() }} />
+          <IconButton icon="right" label={laterBill(bill) ? `Later month: ${laterBill(bill).label}` : 'No later bill'} disabled={!laterBill(bill)} onClick={() => { setBillId(laterBill(bill).id) }} />
         </div>
         <div className="monthstrip" role="group" aria-label="Total by month. Select a bar to open that month.">
           {[...BILLS].reverse().map((b) => (
-            <button key={b.id} type="button" aria-pressed={b.id === bill.id} aria-label={`${b.label}: ${peso(b.total)}`} title={`${b.label} · ${peso(b.total)}`}
-              onClick={() => { setBillId(b.id); reload() }}>
+            <button key={b.id} type="button" aria-pressed={b.id === bill.id} aria-label={`${b.label}: ${peso(b.total)}${b.kind === 'current' ? ' (current bill)' : ''}`} title={`${b.label} · ${peso(b.total)}${b.kind === 'current' ? ' · current bill' : ''}`}
+              onClick={() => { setBillId(b.id) }}>
               <i style={{ ['--h' as string]: `${Math.max(14, Math.round((b.total / Math.max(...BILLS.map((x) => x.total))) * 56))}px` }} />
               <span>{mon(b).slice(0, 3)}</span>
+              <em className="monthstrip__now" aria-hidden="true" style={{ visibility: b.kind === 'current' ? 'visible' : 'hidden' }} />
             </button>
           ))}
         </div>
       </section>
 
-      <div className="split">
+      <div className="split swap" key={bill.id}>
         <div className="split__main">
-          {loading ? (
-            <Card tone="mint"><Skeleton h={22} w={180} /><Skeleton h={14} w={240} /></Card>
-          ) : (
-            <Card tone="mint" className="idcard">
+          <Card tone="mint" className="idcard">
+            <div className="idcard__row">
               <h2>{bill.label}</h2>
-              <p>{bill.account ?? 'Residential Customer •••• 0001'}</p>
-            </Card>
-          )}
+              <Badge tone={bill.kind === 'current' ? 'solid' : 'neutral'}>{bill.kind === 'current' ? 'Current bill' : 'Earlier bill'}</Badge>
+            </div>
+            <p>{bill.account ?? 'Residential Customer •••• 0001'}</p>
+          </Card>
           <div className="bigfigure">
             <p className="bigfigure__n num">{peso(total)}</p>
             <p className="muted">Total amount • <span className="num">{kwh(bill.kwh)}</span></p>
@@ -95,7 +94,7 @@ export function BillPage() {
         <div className="split__side">
           <Card className="chartcard">
             <h2>Where your bill goes</h2>
-            {loading ? <Skeleton h={200} r={100} w={200} /> : <Donut bill={bill} size={188} />}
+            <Donut bill={bill} size={188} />
           </Card>
         </div>
       </div>
