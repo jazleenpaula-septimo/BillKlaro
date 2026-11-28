@@ -1,0 +1,115 @@
+/* ───────── Motion ─────────
+   Concept: clarity and flow. Content settles into place in reading order (stagger), figures "charge" up
+   (count-up, arcs that draw, bars that fill), and controls respond instantly. Everything is short (≤ 400ms),
+   uses one easing curve, and is disabled by prefers-reduced-motion (see base.css). */
+
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes arc { from { stroke-dasharray: 0 var(--c); } }
+@keyframes tick { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes spark { 0% { box-shadow: 0 0 0 0 rgb(21 128 61 / .45), var(--shadow-2); } 70%, 100% { box-shadow: 0 0 0 16px rgb(21 128 61 / 0), var(--shadow-2); } }
+@keyframes slide-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes slide-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+/* Page content settles in reading order: heading first, then each block. */
+.page > * { animation: rise var(--t-slow) var(--ease) both; }
+.page > :nth-child(2) { animation-delay: 50ms; }
+.page > :nth-child(3) { animation-delay: 100ms; }
+.page > :nth-child(4) { animation-delay: 150ms; }
+.page > :nth-child(n + 5) { animation-delay: 200ms; }
+.page { animation: none; }
+
+/* Lists and grids stagger their children (index set once in CSS, no JS). */
+:is(.rows, .actions, .cards2, .cards3, .qlist, .iconrows, .vocab, .steps, .intro, .disclosures, .cardrows, .featurelist, .topiclist, .mini) > * {
+  animation: rise var(--t-slow) var(--ease) both;
+  animation-delay: calc(var(--n, 0) * 45ms + 120ms);
+}
+:is(.rows, .actions, .cards2, .cards3, .qlist, .iconrows, .vocab, .steps, .intro, .disclosures, .cardrows, .featurelist, .topiclist, .mini) > :nth-child(1) { --n: 0; }
+:is(.rows, .actions, .cards2, .cards3, .qlist, .iconrows, .vocab, .steps, .intro, .disclosures, .cardrows, .featurelist, .topiclist, .mini) > :nth-child(2) { --n: 1; }
+:is(.rows, .actions, .cards2, .cards3, .qlist, .iconrows, .vocab, .steps, .intro, .disclosures, .cardrows, .featurelist, .topiclist, .mini) > :nth-child(3) { --n: 2; }
+:is(.rows, .actions, .cards2, .cards3, .qlist, .iconrows, .vocab, .steps, .intro, .disclosures, .cardrows, .featurelist, .topiclist, .mini) > :nth-child(4) { --n: 3; }
+:is(.rows, .actions, .cards2, .cards3, .qlist, .iconrows, .vocab, .steps, .intro, .disclosures, .cardrows, .featurelist, .topiclist, .mini) > :nth-child(5) { --n: 4; }
+:is(.rows, .actions, .cards2, .cards3, .qlist, .iconrows, .vocab, .steps, .intro, .disclosures, .cardrows, .featurelist, .topiclist, .mini) > :nth-child(6) { --n: 5; }
+:is(.rows, .actions, .cards2, .cards3, .qlist, .iconrows, .vocab, .steps, .intro, .disclosures, .cardrows, .featurelist, .topiclist, .mini) > :nth-child(n + 7) { --n: 6; }
+/* Children that already carry their own entrance keep it. */
+.cbars > .cbars__row { animation: rise var(--t-slow) var(--ease) both; animation-delay: calc(var(--i, 0) * 50ms + 120ms); }
+
+/* Donut: arcs draw clockwise, one after another. */
+.donut svg g circle { --c: 440px; animation: arc 700ms var(--ease) both; }
+.donut svg g circle:nth-child(2) { animation-delay: 60ms; }
+.donut svg g circle:nth-child(3) { animation-delay: 120ms; }
+.donut svg g circle:nth-child(4) { animation-delay: 180ms; }
+.donut svg g circle:nth-child(5) { animation-delay: 240ms; }
+.donut svg g circle:nth-child(6) { animation-delay: 300ms; }
+.donut svg g circle:nth-child(7) { animation-delay: 360ms; }
+.donut__legend li { animation: fade var(--t-slow) var(--ease) both; animation-delay: 300ms; }
+
+/* Figures that change (month pickers, bill tabs) ease in instead of snapping. */
+.monthfig, .deltacard__n, .chargehero__amt, .bigfigure__n { animation: tick var(--t-slow) var(--ease) both; }
+.herocard { animation: pop var(--t-slow) var(--ease) both; }
+.stat, .klaricard, .chartcard, .idcard, .readings { animation: rise var(--t-slow) var(--ease) both; }
+.home__side > :nth-child(1) { animation-delay: 80ms; }
+.home__side > :nth-child(2) { animation-delay: 140ms; }
+.home__side > :nth-child(3) { animation-delay: 200ms; }
+
+/* Navigation: the active marker grows into place. */
+.navitem.is-active { box-shadow: none; }
+.navitem.is-active::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--emerald); transform-origin: center; animation: slide-y var(--t-base) var(--ease) both; }
+.side.is-collapsed .navitem.is-active::before { left: -12px; }
+.tab.is-active::before { transform-origin: center; animation: slide-x var(--t-base) var(--ease) both; }
+.tab.is-active svg { animation: pop var(--t-base) var(--ease) both; }
+
+/* Buttons and cards respond with a small, quick lift. */
+.btn--primary:hover:not(:disabled) { box-shadow: 0 4px 12px rgb(21 128 61 / .28); transform: translateY(-1px); }
+.btn--primary:active:not(:disabled), .btn--secondary:active:not(:disabled) { transform: translateY(0) scale(.98); }
+.btn svg { transition: transform var(--t-fast) var(--ease); }
+.btn:hover:not(:disabled) svg { transform: translateX(1px); }
+.row:hover .row__icon, .action:hover .action__icon, .infocard:hover .row__icon { background: var(--mint-2); }
+.row__icon, .action__icon { transition: background var(--t-fast) var(--ease), transform var(--t-base) var(--ease); }
+.action:hover .action__icon, .row:hover .row__icon { transform: scale(1.06); }
+.action__chev { transition: transform var(--t-fast) var(--ease); }
+.action:hover .action__chev { transform: translateX(3px); }
+
+/* Klari launcher: one gentle "spark" shortly after load to say where help lives, then still. */
+.dock__fab:not(.is-open) { animation: spark 1.6s var(--ease) 1.4s 2; }
+.dock__fab svg { transition: transform var(--t-base) var(--ease); }
+.dock__fab:hover svg { transform: rotate(-8deg) scale(1.08); }
+
+/* Chat: replies arrive from the left, the user's message from the right. */
+.msg--klari { animation-name: rise; }
+.msg--user { animation: msg-in-r var(--t-base) var(--ease) both; }
+@keyframes msg-in-r { from { opacity: 0; transform: translateX(10px) scale(.98); } to { opacity: 1; transform: none; } }
+.chips .chip { animation: pop var(--t-base) var(--ease) both; }
+.chips .chip:nth-child(2) { animation-delay: 60ms; }
+.chips .chip:nth-child(3) { animation-delay: 120ms; }
+.chips .chip:nth-child(4) { animation-delay: 180ms; }
+
+/* Segmented control and tabs: selection changes colour smoothly (already transitioned); add a soft press. */
+.segmented button:active { transform: scale(.97); }
+.tabs button:active, .tabs a:active { transform: scale(.97); }
+
+/* The calculation panel closes flush (no leftover gap from the grid). */
+.readings .expand { margin-top: calc(-1 * var(--s4)); transition: grid-template-rows var(--t-base) var(--ease), margin-top var(--t-base) var(--ease); }
+.readings .expand.is-open { margin-top: 0; }
+
+/* Auth: brand panel content rises in sequence. */
+.auth__brand > * { animation: rise var(--t-slow) var(--ease) both; }
+.auth__brand > :nth-child(2) { animation-delay: 80ms; }
+.auth__brand > :nth-child(3) { animation-delay: 160ms; }
+.auth__brand > :nth-child(4) { animation-delay: 240ms; }
+.auth__card > * { animation: rise var(--t-slow) var(--ease) both; }
+.auth__card > :nth-child(2) { animation-delay: 40ms; }
+.auth__card > :nth-child(3) { animation-delay: 80ms; }
+.auth__card > :nth-child(4) { animation-delay: 120ms; }
+.auth__card > :nth-child(n + 5) { animation-delay: 160ms; }
+.auth__card { animation: none; }
+
+/* Stepper segments fill as you advance. */
+.stepper li { transition: border-color var(--t-slow) var(--ease), color var(--t-base); }
+.qcard, .choices .choice { animation: rise var(--t-slow) var(--ease) both; }
+.choices .choice:nth-of-type(2) { animation-delay: 40ms; }
+.choices .choice:nth-of-type(3) { animation-delay: 80ms; }
+.choices .choice:nth-of-type(4) { animation-delay: 120ms; }
+.choices .choice:nth-of-type(5) { animation-delay: 160ms; }
+.choices .choice:nth-of-type(6) { animation-delay: 200ms; }

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Klari">
+  <title>Klari</title>
+  <g transform="translate(3.4 0) skewX(-9)">
+    <rect x="6" y="4" width="35" height="31" rx="10" fill="#15803d"/>
+    <path d="M12.6 31.5c.4 4.4-.4 8.2-2.6 11.6 5.3-.9 10.6-4.4 14.2-9.6z" fill="#15803d"/>
+    <g fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M17.2 12.8v14"/>
+      <path d="M17.6 20.4 29.6 12.3"/>
+      <path d="M22.2 17.9 30 26.8"/>
+    </g>
+  </g>
+</svg>

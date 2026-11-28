@@ -1,0 +1,234 @@
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { BILLS, CHARGES } from '../data/bills'
+import { CONCERNS } from '../data/knowledge'
+import { KlariAvatar, KlariMark } from '../components/Brand'
+import { Icon } from '../components/Icon'
+import { Button, IconButton, Modal } from '../components/ui'
+import { clock, kwh, peso } from '../lib/format'
+import { useApp } from '../state/AppState'
+import { SOURCE_LABEL, type KlariAction } from './engine'
+import { useKlari, type Msg } from './useKlari'
+
+const MAX = 400
+const TOPICS = [
+  'What is the generation charge?', 'How was my consumption calculated?', 'What is the system loss charge?', 'What is the transmission charge?',
+  'What is the distribution charge?', 'What is the total bill made of?', 'Why did my bill increase?', 'Did the rate change?', 'What is a kWh?', 'Estimate 200 kWh',
+]
+
+export function BillContext({ compact }: { compact?: boolean }) {
+  const { bill, setBillId } = useApp()
+  return (
+    <div className={`kctx${compact ? ' kctx--compact' : ''}`}>
+      <div>
+        <p className="kctx__meta">{bill.kind === 'current' ? 'Current bill' : 'Earlier bill'} ·<span className="num">{kwh(bill.kwh)}</span></p>
+        <p className="kctx__title">{bill.label} <span className="num">{peso(bill.total)}</span></p>
+      </div>
+      <label className="sr-only" htmlFor="kctx-bill">Bill Klari is looking at</label>
+      <div className="kctx__select">
+        <select id="kctx-bill" value={bill.id} onChange={(e) => setBillId(e.target.value)}>
+          {BILLS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+        </select>
+        <Icon name="down" size={20} />
+      </div>
+    </div>
+  )
+}
+
+function Bubble({ m, last, onAction, onAsk, onRetry }: { m: Msg; last: boolean; onAction: (a: KlariAction) => void; onAsk: (q: string) => void; onRetry: (id: string) => void }) {
+  const r = m.reply
+  if (m.role === 'user') {
+    return (
+      <div className="msg msg--user">
+        <div className="msg__bubble">{m.text}</div>
+        <time className="msg__time">{clock(m.at)}</time>
+      </div>
+    )
+  }
+  if (m.failed) {
+    return (
+      <div className="msg msg--klari">
+        <div className="msg__bubble msg__bubble--error" role="alert">
+          <Icon name="alert" size={20} /><span>{m.text}</span>
+          <Button variant="secondary" size="sm" icon="refresh" onClick={() => onRetry(m.id)}>Try again</Button>
+        </div>
+      </div>
+    )
+  }
+  const hasText = !!m.text
+  return (
+    <div className="msg msg--klari">
+      {hasText ? (
+        <div className="msg__bubble">
+          <p>{m.text}</p>
+          {r?.facts && (
+            <dl className="facts">{r.facts.map((f) => <div key={f.label}><dt>{f.label}</dt><dd className="num">{f.value}</dd></div>)}</dl>
+          )}
+          {r?.actions && r.actions.length > 0 && (
+            <div className="msg__actions">
+              {r.actions.map((a) => (
+                <button key={a.label} type="button" className="chip chip--action" onClick={() => onAction(a)}>
+                  {a.label}<Icon name="right" size={16} />
+                </button>
+              ))}
+            </div>
+          )}
+          {r && <p className={`msg__src msg__src--${r.source}`}><Icon name={r.source === 'bill' ? 'bill' : r.source === 'limit' ? 'info' : r.source === 'app' ? 'sparkle' : 'book'} size={14} />{SOURCE_LABEL[r.source]}</p>}
+        </div>
+      ) : (
+        <div className="msg__note">{m.text || 'Bill updated'}</div>
+      )}
+      {hasText && <time className="msg__time">Klari · {clock(m.at)}</time>}
+      {last && r?.followUps && (
+        <div className="chips" aria-label="Suggested questions">
+          {r.followUps.map((q) => <button key={q} type="button" className="chip" onClick={() => onAsk(q)}>{q}</button>)}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function ChatView({ variant, onNavigate }: { variant: 'page' | 'panel'; onNavigate?: () => void }) {
+  const { messages, typing, send, retry, clear } = useKlari()
+  const { bill, toast } = useApp()
+  const nav = useNavigate()
+  const [text, setText] = useState('')
+  const [topics, setTopics] = useState(false)
+  const [confirm, setConfirm] = useState(false)
+  const log = useRef<HTMLDivElement>(null)
+  const input = useRef<HTMLTextAreaElement>(null)
+
+  useLayoutEffect(() => {
+    const el = log.current
+    if (!el) return
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' })
+  }, [messages.length, typing])
+
+  useEffect(() => { input.current?.focus({ preventScroll: true }) }, [variant])
+
+  useLayoutEffect(() => {
+    const t = input.current
+    if (!t) return
+    t.style.height = 'auto'
+    t.style.height = `${Math.min(t.scrollHeight, 132)}px`
+  }, [text])
+
+  const submit = (e?: FormEvent) => {
+    e?.preventDefault()
+    if (!text.trim() || typing) return
+    send(text.slice(0, MAX))
+    setText('')
+  }
+  const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit() }
+  }
+  const doAction = (a: KlariAction) => {
+    if (a.to) { nav(a.to); onNavigate?.() }
+    else if (a.ask) send(a.ask)
+  }
+  const near = text.length > MAX - 60
+
+  return (
+    <section className={`chat chat--${variant}`} aria-label="Chat with Klari">
+      <header className="chat__head">
+        <KlariAvatar size={40} />
+        <div className="chat__who">
+          <h2>Klari</h2>
+          <p>Your billing assistant</p>
+        </div>
+        <Button variant="ghost" size="sm" icon="trash" onClick={() => setConfirm(true)}>Clear</Button>
+      </header>
+      <BillContext compact={variant === 'panel'} />
+      <div className="chat__log" ref={log} role="log" aria-live="polite" aria-relevant="additions" tabIndex={0} aria-label="Conversation">
+        {messages.map((m, i) => (
+          <Bubble key={m.id} m={m} last={i === messages.length - 1 && !typing} onAction={doAction} onAsk={send} onRetry={retry} />
+        ))}
+        {typing && (
+          <div className="msg msg--klari" aria-label="Klari is typing">
+            <div className="msg__bubble typing"><i /><i /><i /></div>
+          </div>
+        )}
+      </div>
+      <form className="composer" onSubmit={submit}>
+        <button type="button" className="composer__topics" onClick={() => setTopics(true)}>
+          <Icon name="list" size={20} />Choose a question…
+        </button>
+        <div className="composer__row">
+          <label className="sr-only" htmlFor={`msg-${variant}`}>Message Klari</label>
+          <textarea
+            id={`msg-${variant}`} ref={input} rows={1} value={text} maxLength={MAX} placeholder={`Ask about your ${bill.label} bill`}
+            onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
+          />
+          <button type="submit" className="composer__send" disabled={!text.trim() || typing} aria-label="Send message"><Icon name="send" size={20} /></button>
+        </div>
+        <p className={`composer__meta${near ? ' is-near' : ''}`}>
+          {near ? <span className="num">{MAX - text.length} characters left</span> : <span>Klari explains your bill. It can’t take payments or contact your provider.</span>}
+        </p>
+      </form>
+
+      <Modal
+        open={topics} onClose={() => setTopics(false)} title="What would you like to ask?"
+        actions={<Button variant="secondary" block onClick={() => setTopics(false)}>Close</Button>}
+      >
+        <ul className="topiclist">
+          {TOPICS.map((q) => (
+            <li key={q}><button type="button" onClick={() => { setTopics(false); send(q) }}>{q}<Icon name="right" size={20} /></button></li>
+          ))}
+          <li className="topiclist__sep">Charges on {bill.label}</li>
+          {bill.lines.map((l) => (
+            <li key={l.id}><button type="button" onClick={() => { setTopics(false); send(`What is the ${CHARGES[l.id].short.toLowerCase()} charge?`) }}>{CHARGES[l.id].label}<span className="num muted">{peso(l.amount)}</span></button></li>
+          ))}
+        </ul>
+        <p className="muted small">Prefer to write a longer question for your provider? <Link to="/questions/new" onClick={() => { setTopics(false); onNavigate?.() }}>Prepare a question</Link> ({CONCERNS.length} common concerns).</p>
+      </Modal>
+
+      <Modal
+        open={confirm} onClose={() => setConfirm(false)} title="Clear this conversation?"
+        actions={<>
+          <Button variant="danger" block onClick={() => { clear(); setConfirm(false); toast('Conversation cleared') }}>Clear chat</Button>
+          <Button variant="secondary" block onClick={() => setConfirm(false)}>Keep conversation</Button>
+        </>}
+      >
+        <p>Start again with a fresh conversation? Your selected {bill.label} bill will stay available.</p>
+      </Modal>
+    </section>
+  )
+}
+
+/** Floating launcher + side panel for tablet and desktop. On phones the bottom navigation opens Ask Klari. */
+export function KlariDock() {
+  const { klariOpen, setKlariOpen } = useApp()
+  const loc = useLocation()
+  const btn = useRef<HTMLButtonElement>(null)
+  const onAsk = loc.pathname.startsWith('/ask')
+
+  useEffect(() => { setKlariOpen(false) }, [loc.pathname, setKlariOpen])
+  useEffect(() => {
+    if (!klariOpen) return
+    const k = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { setKlariOpen(false); btn.current?.focus() } }
+    document.addEventListener('keydown', k)
+    return () => document.removeEventListener('keydown', k)
+  }, [klariOpen, setKlariOpen])
+
+  if (onAsk) return null
+  return (
+    <div className="dock">
+      <div className={`dock__panel${klariOpen ? ' is-open' : ''}`} role="dialog" aria-label="Klari chat" aria-hidden={!klariOpen} inert={!klariOpen}>
+        <div className="dock__bar">
+          <span className="dock__title">Ask Klari</span>
+          <Link className="dock__expand" to="/ask" onClick={() => setKlariOpen(false)}>Open full page<Icon name="external" size={14} /></Link>
+          <IconButton icon="x" label="Close chat" onClick={() => { setKlariOpen(false); btn.current?.focus() }} />
+        </div>
+        {klariOpen && <ChatView variant="panel" onNavigate={() => setKlariOpen(false)} />}
+      </div>
+      <button
+        ref={btn} type="button" className={`dock__fab${klariOpen ? ' is-open' : ''}`} aria-expanded={klariOpen}
+        aria-label={klariOpen ? 'Close Klari chat' : 'Open Klari chat'} onClick={() => setKlariOpen(!klariOpen)}
+      >
+        {klariOpen ? <Icon name="x" size={24} /> : <KlariMark tone="inverse" size={30} />}
+        <span className="dock__label">Ask Klari</span>
+      </button>
+    </div>
+  )
+}
