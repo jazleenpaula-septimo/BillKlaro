@@ -40,7 +40,7 @@ function Bubble({ m, last, onAction, onAsk, onRetry }: { m: Msg; last: boolean; 
   const r = m.reply
   if (m.role === 'user') {
     return (
-      <div className="msg msg--user">
+      <div className="msg msg--user" data-mid={m.id}>
         <div className="msg__bubble">{m.text}</div>
         <time className="msg__time">{clock(m.at)}</time>
       </div>
@@ -48,7 +48,7 @@ function Bubble({ m, last, onAction, onAsk, onRetry }: { m: Msg; last: boolean; 
   }
   if (m.failed) {
     return (
-      <div className="msg msg--klari">
+      <div className="msg msg--klari" data-mid={m.id}>
         <div className="msg__bubble msg__bubble--error" role="alert">
           <Icon name="alert" size={20} /><span>{m.text}</span>
           <Button variant="secondary" size="sm" icon="refresh" onClick={() => onRetry(m.id)}>Try again</Button>
@@ -58,7 +58,7 @@ function Bubble({ m, last, onAction, onAsk, onRetry }: { m: Msg; last: boolean; 
   }
   const hasText = !!m.text
   return (
-    <div className="msg msg--klari">
+    <div className="msg msg--klari" data-mid={m.id}>
       {hasText ? (
         <div className="msg__bubble">
           <p>{m.text}</p>
@@ -99,11 +99,22 @@ export function ChatView({ variant, onNavigate }: { variant: 'page' | 'panel'; o
   const log = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
 
+  // A new Klari answer scrolls into view from its first line, so you read it from the start. While you are sending
+  // or Klari is typing, the log follows the bottom so the typing dots stay visible.
   useLayoutEffect(() => {
     const el = log.current
     if (!el) return
-    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' })
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    const last = messages[messages.length - 1]
+    if (!typing && last?.role === 'klari') {
+      const node = el.querySelector<HTMLElement>(`[data-mid="${last.id}"]`)
+      if (node) {
+        const top = node.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 12
+        el.scrollTo({ top: Math.max(top, 0), behavior })
+        return
+      }
+    }
+    el.scrollTo({ top: el.scrollHeight, behavior })
   }, [messages.length, typing])
 
   useEffect(() => { input.current?.focus({ preventScroll: true }) }, [variant])
