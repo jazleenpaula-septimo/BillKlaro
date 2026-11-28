@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { HelpAside } from '../components/HelpAside'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { BILLS, CHARGES, JULY, JUNE, RATE_REFERENCE, bill as findBill, lineAmount, type ChargeId } from '../data/bills'
+import { BILLS, CHARGES, RATE_REFERENCE, bill as findBill, lineAmount, type ChargeId } from '../data/bills'
 import { CONCERNS, type ConcernId } from '../data/knowledge'
 import { Icon } from '../components/Icon'
 import { Badge, Button, Card, EmptyState, LinkButton, Modal, Notice, PageHeader, Pagination, SelectField, TextArea, useTitle } from '../components/ui'
@@ -11,7 +11,7 @@ import { useApp } from '../state/AppState'
 interface Draft { concern: ConcernId; from: string; to: string; billId: string; charge: ChargeId; extra: string }
 
 export function buildQuestion(d: Draft): string {
-  const a = findBill(d.from) ?? JUNE, b = findBill(d.to) ?? JULY, bill = findBill(d.billId) ?? BILLS[0]
+  const a = findBill(d.from) ?? BILLS[1], b = findBill(d.to) ?? BILLS[0], bill = findBill(d.billId) ?? BILLS[0]
   const extra = d.extra.trim() ? ` ${d.extra.trim()}` : ''
   switch (d.concern) {
     case 'increase':
@@ -59,7 +59,7 @@ export function PrepareQuestionPage() {
   const { saveQuestion, toast, bill } = useApp()
   const pre = CONCERNS.find((c) => c.id === params.get('concern'))?.id
   const [step, setStep] = useState(pre ? 2 : 1)
-  const [d, setD] = useState<Draft>({ concern: pre ?? 'increase', from: JUNE.id, to: JULY.id, billId: bill.id, charge: 'generation', extra: '' })
+  const [d, setD] = useState<Draft>({ concern: pre ?? 'increase', from: findBill(params.get('from') ?? '')?.id ?? BILLS[1].id, to: findBill(params.get('to') ?? '')?.id ?? BILLS[0].id, billId: bill.id, charge: 'generation', extra: '' })
   const [chosen, setChosen] = useState<boolean>(!!pre)
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState('')
@@ -110,8 +110,8 @@ export function PrepareQuestionPage() {
             <h2>{concernLabel}</h2>
             {d.concern === 'increase' && (
               <div className="form__grid">
-                <SelectField label="From" value={d.from} onChange={(e) => setD({ ...d, from: e.target.value })}><option value={JUNE.id}>June 2026</option><option value={JULY.id}>July 2026</option></SelectField>
-                <SelectField label="To" value={d.to} onChange={(e) => setD({ ...d, to: e.target.value })}><option value={JULY.id}>July 2026</option><option value={JUNE.id}>June 2026</option></SelectField>
+                <SelectField label="From" value={d.from} onChange={(e) => setD({ ...d, from: e.target.value })}>{BILLS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</SelectField>
+                <SelectField label="To" value={d.to} onChange={(e) => setD({ ...d, to: e.target.value })}>{BILLS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</SelectField>
               </div>
             )}
             {(d.concern === 'consumption' || d.concern === 'charge') && (

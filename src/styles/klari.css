@@ -141,3 +141,5 @@
 .dock__fab:hover { background: #0a5f47; box-shadow: 0 0 0 3px var(--cream), var(--shadow-3); }
 .dock__fab.is-open { background: var(--emerald); }
 .dock.is-dragging .dock__fab { box-shadow: 0 0 0 3px var(--cream), var(--shadow-3); }
+
+.dock__title { display: inline-flex; align-items: center; gap: var(--s2); }

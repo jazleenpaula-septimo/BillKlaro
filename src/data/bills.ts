@@ -59,7 +59,7 @@ export const CHARGES: Record<ChargeId, ChargeInfo> = {
 export interface Bill {
   id: string
   label: string
-  /** 'current' = the latest bill with meter readings; 'earlier' = June/July bills used for comparison. */
+  /** 'current' = the latest bill; 'earlier' = bills from previous months. */
   kind: 'current' | 'earlier'
   kwh: number
   total: number
@@ -70,36 +70,37 @@ export interface Bill {
   generationRate?: number
 }
 
+const ACCOUNT = 'Residential Customer •••• 0001'
+/** Recent bills use seven itemised lines; older ones group metering, supply and other under "taxes & other". */
+const seven = (g: number, t: number, l: number, d: number, m: number, s: number, o: number): Bill['lines'] => [
+  { id: 'generation', amount: g }, { id: 'transmission', amount: t }, { id: 'loss', amount: l },
+  { id: 'distribution', amount: d }, { id: 'metering', amount: m }, { id: 'supply', amount: s }, { id: 'other', amount: o },
+]
+const five = (g: number, d: number, t: number, l: number, x: number): Bill['lines'] => [
+  { id: 'generation', amount: g }, { id: 'distribution', amount: d }, { id: 'transmission', amount: t }, { id: 'loss', amount: l }, { id: 'taxes', amount: x },
+]
+
+/** Newest first. Meter readings chain from month to month (each bill's previous reading is the one before's current). */
 export const BILLS: Bill[] = [
-  {
-    id: 'oct-2026', label: 'October 2026', kind: 'current', kwh: 150, total: 1650, account: 'Residential Customer •••• 0001',
-    readings: { previous: 12350, current: 12500 }, generationRate: 5.5,
-    lines: [
-      { id: 'generation', amount: 825 }, { id: 'transmission', amount: 165 }, { id: 'loss', amount: 90 },
-      { id: 'distribution', amount: 375 }, { id: 'metering', amount: 30 }, { id: 'supply', amount: 45 }, { id: 'other', amount: 120 },
-    ],
-  },
-  {
-    id: 'jul-2026', label: 'July 2026', kind: 'earlier', kwh: 155, total: 2080,
-    lines: [
-      { id: 'generation', amount: 1100 }, { id: 'distribution', amount: 420 }, { id: 'transmission', amount: 185 },
-      { id: 'loss', amount: 95 }, { id: 'taxes', amount: 280 },
-    ],
-  },
-  {
-    id: 'jun-2026', label: 'June 2026', kind: 'earlier', kwh: 150, total: 1980,
-    lines: [
-      { id: 'generation', amount: 1050 }, { id: 'distribution', amount: 400 }, { id: 'transmission', amount: 180 },
-      { id: 'loss', amount: 90 }, { id: 'taxes', amount: 260 },
-    ],
-  },
+  { id: 'oct-2026', label: 'October 2026', kind: 'current', kwh: 150, total: 1650, account: ACCOUNT, readings: { previous: 12350, current: 12500 }, generationRate: 5.5, lines: seven(825, 165, 90, 375, 30, 45, 120) },
+  { id: 'sep-2026', label: 'September 2026', kind: 'earlier', kwh: 140, total: 1523, account: ACCOUNT, readings: { previous: 12210, current: 12350 }, generationRate: 5.45, lines: seven(763, 150, 80, 350, 30, 45, 105) },
+  { id: 'aug-2026', label: 'August 2026', kind: 'earlier', kwh: 145, total: 1570, account: ACCOUNT, readings: { previous: 12065, current: 12210 }, generationRate: 5.4, lines: seven(783, 155, 85, 360, 30, 45, 112) },
+  { id: 'jul-2026', label: 'July 2026', kind: 'earlier', kwh: 155, total: 2080, account: ACCOUNT, readings: { previous: 11910, current: 12065 }, lines: five(1100, 420, 185, 95, 280) },
+  { id: 'jun-2026', label: 'June 2026', kind: 'earlier', kwh: 150, total: 1980, account: ACCOUNT, readings: { previous: 11760, current: 11910 }, lines: five(1050, 400, 180, 90, 260) },
+  { id: 'may-2026', label: 'May 2026', kind: 'earlier', kwh: 142, total: 1918, account: ACCOUNT, readings: { previous: 11618, current: 11760 }, lines: five(1010, 395, 175, 88, 250) },
+  { id: 'apr-2026', label: 'April 2026', kind: 'earlier', kwh: 138, total: 1873, account: ACCOUNT, readings: { previous: 11480, current: 11618 }, lines: five(980, 390, 172, 86, 245) },
 ]
 
 export const bill = (id: string) => BILLS.find((b) => b.id === id)
 export const INCLUDED = BILLS[0]
-export const JUNE = BILLS[2]
-export const JULY = BILLS[1]
-export const SAMPLE_MONTHS = [JUNE, JULY]
+export const JUNE = bill('jun-2026')!
+export const JULY = bill('jul-2026')!
+/** Month name only: "October". */
+export const mon = (b: Bill) => b.label.split(' ')[0]
+/** The bill for the month before `b`, if there is one. */
+export const earlierBill = (b: Bill) => BILLS[BILLS.findIndex((x) => x.id === b.id) + 1]
+/** The bill for the month after `b`, if there is one. */
+export const laterBill = (b: Bill) => BILLS[BILLS.findIndex((x) => x.id === b.id) - 1]
 
 export const lineAmount = (b: Bill, id: ChargeId) => b.lines.find((l) => l.id === id)?.amount
 
@@ -115,19 +116,34 @@ export interface Comparison {
   delta: number
   deltaPct: number
   kwhDelta: number
+  /** True when the two bills are itemised differently, so lines were combined into shared groups. */
+  grouped: boolean
   rows: { id: ChargeId; from: number; to: number; delta: number; pct: number }[]
 }
 
+const GROUP: Record<ChargeId, ChargeId> = {
+  generation: 'generation', transmission: 'transmission', loss: 'loss', distribution: 'distribution',
+  metering: 'taxes', supply: 'taxes', other: 'taxes', taxes: 'taxes',
+}
+function grouped(b: Bill): Bill['lines'] {
+  const m = new Map<ChargeId, number>()
+  for (const l of b.lines) m.set(GROUP[l.id], (m.get(GROUP[l.id]) ?? 0) + l.amount)
+  return [...m].map(([id, amount]) => ({ id, amount }))
+}
+
 export function compare(from: Bill, to: Bill): Comparison {
-  const ids = [...new Set([...from.lines, ...to.lines].map((l) => l.id))]
+  const same = from.lines.length === to.lines.length && from.lines.every((l) => to.lines.some((t) => t.id === l.id))
+  const A = same ? from.lines : grouped(from)
+  const B = same ? to.lines : grouped(to)
+  const ids = [...new Set([...B, ...A].map((l) => l.id))]
   return {
-    from, to,
+    from, to, grouped: !same,
     delta: +(to.total - from.total).toFixed(2),
     deltaPct: pctChange(from.total, to.total),
     kwhDelta: to.kwh - from.kwh,
     rows: ids.map((id) => {
-      const a = lineAmount(from, id) ?? 0
-      const b = lineAmount(to, id) ?? 0
+      const a = A.find((l) => l.id === id)?.amount ?? 0
+      const b = B.find((l) => l.id === id)?.amount ?? 0
       return { id, from: a, to: b, delta: +(b - a).toFixed(2), pct: pctChange(a, b) }
     }),
   }

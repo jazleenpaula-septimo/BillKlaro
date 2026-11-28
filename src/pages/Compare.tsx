@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { HelpAside } from '../components/HelpAside'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { BILLS, CHARGES, JULY, JUNE, RATE_REFERENCE, SAMPLE_MONTHS, bill as findBill, compare } from '../data/bills'
+import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom'
+import { BILLS, CHARGES, RATE_REFERENCE, bill as findBill, compare, mon } from '../data/bills'
 import { CompareBars, DeltaPill } from '../components/Charts'
 import { Icon } from '../components/Icon'
 import { Button, Card, LinkButton, Notice, PageHeader, Segmented, SelectField, Skeleton, useCountUp, useFakeLoad, useTitle } from '../components/ui'
@@ -24,8 +24,11 @@ export function ComparePage() {
   const ask = useAskKlari()
   const nav = useNavigate()
   const { loading, reload } = useFakeLoad(350)
-  const [fromId, setFromId] = useState(JUNE.id)
-  const [toId, setToId] = useState(JULY.id)
+  const [params] = useSearchParams()
+  const pick = (k: string, d: string) => (findBill(params.get(k) ?? '') ? (params.get(k) as string) : d)
+  // Defaults to the latest month against the one before it; links from Klari can preselect any two.
+  const [fromId, setFromId] = useState(pick('from', BILLS[1].id))
+  const [toId, setToId] = useState(pick('to', BILLS[0].id))
   const [view, setView] = useState<'chart' | 'table'>('chart')
   const [sort, setSort] = useState<SortKey>('order')
   const from = findBill(fromId)!, to = findBill(toId)!
@@ -42,14 +45,14 @@ export function ComparePage() {
       <Tabs />
       <div className="pickers">
         <SelectField label="From" value={fromId} onChange={(e) => { setFromId(e.target.value); reload() }}>
-          {SAMPLE_MONTHS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+          {BILLS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
         </SelectField>
         <button type="button" className="swapbtn" aria-label="Swap months" onClick={() => { setFromId(toId); setToId(fromId) }}><Icon name="swap" size={20} /></button>
         <SelectField label="To" value={toId} onChange={(e) => { setToId(e.target.value); reload() }}>
-          {SAMPLE_MONTHS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+          {BILLS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
         </SelectField>
       </div>
-      {BILLS.length > SAMPLE_MONTHS.length && <p className="muted small">October 2026 is itemised differently, so June and July are compared line by line.</p>}
+      {c.grouped && !same && <p className="muted small">These two bills are itemised differently, so their charges are compared by group.</p>}
 
       {same ? (
         <Notice tone="warn" role="alert">Choose two different months to compare.</Notice>
@@ -68,8 +71,8 @@ export function ComparePage() {
 
           <div className="btnrow">
             <Button icon="question" onClick={() => ask(`What changed between ${from.label.split(' ')[0]} and ${to.label.split(' ')[0]}?`)}>Ask Klari About This Change</Button>
-            <LinkButton to="/compare/what-changed" variant="secondary" icon="info">What changed?</LinkButton>
-            <LinkButton to="/questions/new?concern=increase" variant="secondary" icon="edit">Prepare a question</LinkButton>
+            <LinkButton to={`/compare/what-changed?from=${from.id}&to=${to.id}`} variant="secondary" icon="info">What changed?</LinkButton>
+            <LinkButton to={`/questions/new?concern=increase&from=${from.id}&to=${to.id}`} variant="secondary" icon="edit">Prepare a question</LinkButton>
           </div>
 
           <section className="section" aria-labelledby="comp">
@@ -125,19 +128,22 @@ export function ComparePage() {
 export function WhatChangedPage() {
   useTitle('What changed?')
   const ask = useAskKlari()
-  const c = compare(JUNE, JULY)
+  const [params] = useSearchParams()
+  const c = compare(findBill(params.get('from') ?? '') ?? BILLS[1], findBill(params.get('to') ?? '') ?? BILLS[0])
+  const up = c.delta > 0
+  const moved = c.rows.filter((r) => r.delta !== 0)
   const items = [
-    { icon: 'chart', title: `Consumption: ${c.kwhDelta >= 0 ? '+' : '−'}${Math.abs(c.kwhDelta)} kWh`, text: `The comparison shows ${c.from.kwh} kWh in June and ${c.to.kwh} kWh in July.` },
-    { icon: 'layers', title: 'All five charges changed', text: c.rows.map((r) => `${CHARGES[r.id].short.toLowerCase()} ${pesoDelta(r.delta).replace('.00', '')}`).join('; ').replace(/^./, (s) => s.toUpperCase()) + '.' },
+    { icon: 'chart', title: `Consumption: ${c.kwhDelta >= 0 ? '+' : '−'}${Math.abs(c.kwhDelta)} kWh`, text: `The comparison shows ${c.from.kwh} kWh in ${mon(c.from)} and ${c.to.kwh} kWh in ${mon(c.to)}.` },
+    { icon: 'layers', title: moved.length === c.rows.length ? `All ${c.rows.length} charges changed` : `${moved.length} of ${c.rows.length} charges changed`, text: moved.map((r) => `${CHARGES[r.id].short.toLowerCase()} ${pesoDelta(r.delta).replace('.00', '')}`).join('; ').replace(/^./, (x) => x.toUpperCase()) + '.' + (c.grouped ? ' These bills are itemised differently, so charges are grouped.' : '') },
     { icon: 'info', title: 'What this does not tell us', text: 'These figures alone cannot show why your provider’s charges changed or whether a charge is correct.' },
   ]
   return (
     <>
-      <PageHeader title="What Changed?" eyebrow="Your bill is higher." lead="The comparison shows changes in consumption and selected charges." back={{ to: '/compare', label: 'Compare months' }} />
+      <PageHeader title="What Changed?" eyebrow={c.delta === 0 ? 'Your bill is the same.' : up ? 'Your bill is higher.' : 'Your bill is lower.'} lead="The comparison shows changes in consumption and selected charges." back={{ to: `/compare?from=${c.from.id}&to=${c.to.id}`, label: 'Compare months' }} />
       <div className="narrow">
-        <Card tone="rose" className="changecard">
-          <p className="changecard__n num up">{pesoDelta(c.delta)} / {pct(c.deltaPct)}</p>
-          <p className="num">June {peso(c.from.total)} → July {peso(c.to.total)}</p>
+        <Card tone={up ? 'rose' : 'mint'} className="changecard">
+          <p className={`changecard__n num ${up ? 'up' : 'down'}`}>{pesoDelta(c.delta)} / {pct(c.deltaPct)}</p>
+          <p className="num">{mon(c.from)} {peso(c.from.total)} → {mon(c.to)} {peso(c.to.total)}</p>
         </Card>
         <ul className="iconrows">
           {items.map((i) => (
@@ -145,11 +151,11 @@ export function WhatChangedPage() {
           ))}
         </ul>
         <div className="btnrow">
-          <LinkButton to="/questions/new?concern=increase" icon="edit">Prepare a Question</LinkButton>
-          <Button variant="secondary" icon="question" onClick={() => ask('What changed between June and July?')}>Ask Klari</Button>
-          <LinkButton to="/compare" variant="secondary">Back to comparison</LinkButton>
+          <LinkButton to={`/questions/new?concern=increase&from=${c.from.id}&to=${c.to.id}`} icon="edit">Prepare a Question</LinkButton>
+          <Button variant="secondary" icon="question" onClick={() => ask(`What changed between ${mon(c.from)} and ${mon(c.to)}?`)}>Ask Klari</Button>
+          <LinkButton to={`/compare?from=${c.from.id}&to=${c.to.id}`} variant="secondary">Back to comparison</LinkButton>
         </div>
-        <HelpAside questions={['Did the rate change?', 'How was my consumption calculated?']} />
+        <HelpAside questions={['Which charge changed the most?', 'Did my consumption go up?']} />
       </div>
     </>
   )

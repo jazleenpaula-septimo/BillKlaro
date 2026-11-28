@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { KlariMark } from '../components/Brand'
-import { CHARGES, JULY, JUNE, compare } from '../data/bills'
+import { BILLS, CHARGES, compare, mon } from '../data/bills'
 import { StackBar, DeltaPill } from '../components/Charts'
 import { Icon } from '../components/Icon'
 import { Badge, Card, LinkButton, Skeleton, useCountUp, useFakeLoad, useTitle } from '../components/ui'
@@ -25,7 +25,7 @@ export default function Home() {
   const { user, bill, saved } = useApp()
   const ask = useAskKlari()
   const { loading } = useFakeLoad()
-  const c = compare(JUNE, JULY)
+  const c = compare(BILLS[1], BILLS[0])
   const top = [...bill.lines].sort((a, b) => b.amount - a.amount)[0]
   const name = user?.first && user.first !== 'Guest' ? `, ${user.first}` : ''
 
@@ -57,7 +57,7 @@ export default function Home() {
 
         <aside className="home__side" aria-label="Highlights">
           <Link to="/compare" className="stat">
-            <span className="stat__head"><Icon name="chart" size={20} />June → July</span>
+            <span className="stat__head"><Icon name="chart" size={20} />{mon(c.from)} → {mon(c.to)}</span>
             <span className="stat__fig num">{pesoDelta(c.delta)}</span>
             <DeltaPill value={c.delta} text={pct(c.deltaPct)} />
             <span className="stat__more">Compare months<Icon name="right" size={18} /></span>
@@ -70,7 +70,7 @@ export default function Home() {
           <Card className="klaricard">
             <div className="klaricard__head"><KlariMark size={36} /><div><b>Ask Klari</b><span className="muted">Try a question</span></div></div>
             <div className="chips">
-              {['Why is my generation charge ₱825?', 'How was my consumption calculated?', 'Why did my bill increase?'].map((q) => (
+              {['Why is my generation charge ₱825?', 'How was my consumption calculated?', 'Did my bill go up?'].map((q) => (
                 <button key={q} type="button" className="chip" onClick={() => ask(q)}>{q}</button>
               ))}
             </div>

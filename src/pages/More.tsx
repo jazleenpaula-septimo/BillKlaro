@@ -129,7 +129,7 @@ export function IntroPage() {
   const nav = useNavigate()
   const steps = [
     { n: '01', icon: 'bolt', to: '/understand', t: 'Learn each charge', d: 'Tap any part of your bill for a plain-language explanation.', cta: 'See the charges' },
-    { n: '02', icon: 'chart', to: '/compare', t: 'See the difference', d: 'Compare June and July totals, consumption and itemised charges.', cta: 'Compare months' },
+    { n: '02', icon: 'chart', to: '/compare', t: 'See the difference', d: 'Compare any two months: totals, consumption and itemised charges.', cta: 'Compare months' },
     { n: '03', icon: 'edit', to: '/questions/new', t: 'Prepare your question', d: 'Review and edit a clear question before asking your service provider.', cta: 'Prepare a question' },
   ]
   const done = () => save('bk.intro', true)

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { INCLUDED } from '../data/bills'
 import { load, remove, save } from '../lib/storage'
 import { useApp } from '../state/AppState'
-import { WELCOME, reply as answer, type KlariReply, type Topic } from './engine'
+import { WELCOME, reply as answer, type KlariReply, type SubjectKind, type Topic } from './engine'
 import type { ChargeId } from '../data/bills'
 
 export interface Msg {
@@ -21,10 +21,11 @@ interface KlariValue {
   send: (text: string) => void
   retry: (id: string) => void
   clear: () => void
-  mem: { topic?: Topic; charge?: ChargeId }
+  mem: Mem
 }
 
 const KEY = 'bk.klari.v2'
+interface Mem { topic?: Topic; charge?: ChargeId; subject?: SubjectKind; pair?: [string, string]; offer?: string }
 const Ctx = createContext<KlariValue | null>(null)
 export const useKlari = () => {
   const v = useContext(Ctx)
@@ -42,7 +43,7 @@ export function KlariProvider({ children }: { children: ReactNode }) {
   const { bill, setBillId } = useApp()
   const [messages, setMessages] = useState<Msg[]>(() => load<Msg[]>(KEY, []))
   const [typing, setTyping] = useState(false)
-  const [mem, setMem] = useState<{ topic?: Topic; charge?: ChargeId }>({})
+  const [mem, setMem] = useState<Mem>({})
   const timer = useRef<number>(0)
   const billRef = useRef(bill)
   billRef.current = bill
@@ -71,9 +72,9 @@ export function KlariProvider({ children }: { children: ReactNode }) {
     // A short, human-paced delay so the typing indicator is perceptible; it does not depend on any network call.
     timer.current = window.setTimeout(() => {
       try {
-        const ctx = { billId: billRef.current.id, lastTopic: mem.topic, lastCharge: mem.charge }
+        const ctx = { billId: billRef.current.id, lastTopic: mem.topic, lastCharge: mem.charge, lastSubject: mem.subject, lastPair: mem.pair, lastOffer: mem.offer }
         const r = answer(text, ctx)
-        setMem({ topic: r.topic ?? mem.topic, charge: r.charge ?? mem.charge })
+        setMem({ topic: r.topic ?? mem.topic, charge: r.charge ?? mem.charge, subject: r.subject ?? mem.subject, pair: r.pair ?? mem.pair, offer: r.followUps?.[0] })
         const msg: Msg = { id: uid(), role: 'klari', text: r.text, at: Date.now(), reply: r }
         setMessages((m) => [...m.filter((x) => x.id !== replaceId), msg])
       } catch {
@@ -83,7 +84,7 @@ export function KlariProvider({ children }: { children: ReactNode }) {
         setTyping(false)
       }
     }, 450 + Math.min(text.length * 6, 500))
-  }, [mem.topic, mem.charge])
+  }, [mem])
 
   const send = useCallback((text: string) => {
     const t = text.trim()

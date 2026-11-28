@@ -132,7 +132,7 @@ export function AskPage() {
           <ul className="ticks ticks--yes">
             <li>Explain each charge on your bill</li>
             <li>Show how consumption and the total are calculated</li>
-            <li>Compare June and July</li>
+            <li>Tell you if your bill, use or any charge went up or down</li>
             <li>Explain billing words like kWh and rate</li>
             <li>Point you to the right BillKlaro screen</li>
           </ul>

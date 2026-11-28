@@ -88,7 +88,7 @@ function Bell() {
   const ref = useRef<HTMLDivElement>(null)
   const notes: Note[] = [
     { id: 'oct', title: 'Your October 2026 bill is ready', body: 'Open it to see each charge and ask Klari about any of them.', to: '/bill' },
-    { id: 'jul', title: 'Your July bill was higher than June', body: 'Compare the two months to see which charges changed.', to: '/compare' },
+    { id: 'jul', title: 'Your October bill is higher than September', body: 'Compare the two months to see which charges changed.', to: '/compare' },
     ...(saved.length ? [{ id: `q${saved.length}`, title: `${saved.length} prepared question${saved.length > 1 ? 's' : ''} saved`, body: 'Open them before you contact your provider.', to: '/questions' }] : []),
   ]
   const unread = notes.filter((n) => !read.includes(n.id)).length

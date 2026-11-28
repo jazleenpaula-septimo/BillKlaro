@@ -1,10 +1,10 @@
 import { useRef, useState, type DragEvent } from 'react'
 import { HelpAside } from '../components/HelpAside'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { BILLS, CHARGES, JULY, JUNE, lineAmount, type ChargeId } from '../data/bills'
+import { BILLS, CHARGES, earlierBill, laterBill, lineAmount, mon, type ChargeId } from '../data/bills'
 import { Donut } from '../components/Charts'
 import { Icon } from '../components/Icon'
-import { Button, Card, EmptyState, LinkButton, Notice, PageHeader, Segmented, Skeleton, useCountUp, useFakeLoad, useTitle } from '../components/ui'
+import { Button, Card, EmptyState, IconButton, SelectField, LinkButton, Notice, PageHeader, Segmented, Skeleton, useCountUp, useFakeLoad, useTitle } from '../components/ui'
 import { kwh, peso, pesoDelta } from '../lib/format'
 import { useAskKlari, useBillFromQuery } from '../klari/hooks'
 import { useApp } from '../state/AppState'
@@ -31,12 +31,24 @@ export function BillPage() {
         icon="bill" title="Bill Details" eyebrow={bill.kind === 'current' ? 'Current bill' : 'Earlier bill'}
         actions={<LinkButton to="/bill/upload" variant="secondary" icon="upload" size="sm">Upload Bill</LinkButton>}
       />
-      <div className="tabs" role="tablist" aria-label="Choose a bill">
-        {BILLS.map((b) => (
-          <button key={b.id} role="tab" type="button" aria-selected={b.id === bill.id} className={b.id === bill.id ? 'is-on' : ''}
-            onClick={() => { setBillId(b.id); reload() }}>{b.label}</button>
-        ))}
-      </div>
+      <section className="monthpick" aria-label="Choose a bill">
+        <div className="monthnav">
+          <IconButton icon="left" label={earlierBill(bill) ? `Earlier month: ${earlierBill(bill).label}` : 'No earlier bill'} disabled={!earlierBill(bill)} onClick={() => { setBillId(earlierBill(bill).id); reload() }} />
+          <SelectField label="Month" hideLabel value={bill.id} onChange={(e) => { setBillId(e.target.value); reload() }}>
+            {BILLS.map((b) => <option key={b.id} value={b.id}>{b.label}{b.kind === 'current' ? ' (current)' : ''}</option>)}
+          </SelectField>
+          <IconButton icon="right" label={laterBill(bill) ? `Later month: ${laterBill(bill).label}` : 'No later bill'} disabled={!laterBill(bill)} onClick={() => { setBillId(laterBill(bill).id); reload() }} />
+        </div>
+        <div className="monthstrip" role="group" aria-label="Total by month. Select a bar to open that month.">
+          {[...BILLS].reverse().map((b) => (
+            <button key={b.id} type="button" aria-pressed={b.id === bill.id} aria-label={`${b.label}: ${peso(b.total)}`} title={`${b.label} · ${peso(b.total)}`}
+              onClick={() => { setBillId(b.id); reload() }}>
+              <i style={{ ['--h' as string]: `${Math.max(14, Math.round((b.total / Math.max(...BILLS.map((x) => x.total))) * 56))}px` }} />
+              <span>{mon(b).slice(0, 3)}</span>
+            </button>
+          ))}
+        </div>
+      </section>
 
       <div className="split">
         <div className="split__main">
@@ -125,9 +137,9 @@ export function ChargePage() {
   const amt = lineAmount(bill, info.id)
   const order = bill.lines.map((l) => l.id)
   const idx = order.indexOf(info.id)
-  const jun = lineAmount(JUNE, info.id)
-  const jul = lineAmount(JULY, info.id)
-  const showTrend = jun !== undefined && jul !== undefined
+  const prevBill = earlierBill(bill)
+  const prevAmt = prevBill ? lineAmount(prevBill, info.id) : undefined
+  const showTrend = amt !== undefined && prevAmt !== undefined && !!prevBill
   return (
     <>
       <PageHeader title={info.label} eyebrow="Understand this charge" back={{ to: amt === undefined ? '/understand' : `/bill?b=${bill.id}`, label: amt === undefined ? 'Understand your bill' : 'Bill details' }} />
@@ -156,7 +168,7 @@ export function ChargePage() {
               <p>Average: <span className="num">{peso(amt)} ÷ {bill.kwh} kWh ≈ ₱{(amt / bill.kwh).toFixed(2)}/kWh</span>. This is an average across the whole charge, not a published rate.</p>
             )}
             {showTrend && (
-              <p>June: <span className="num">{peso(jun!)}</span> → July: <span className="num">{peso(jul!)}</span>. Change: <b className={`num ${jul! > jun! ? 'up' : 'down'}`}>{pesoDelta(jul! - jun!)}</b>.</p>
+              <p>{mon(prevBill!)}: <span className="num">{peso(prevAmt!)}</span> → {mon(bill)}: <span className="num">{peso(amt!)}</span>. Change: <b className={`num ${amt! > prevAmt! ? 'up' : 'down'}`}>{pesoDelta(amt! - prevAmt!)}</b>.</p>
             )}
           </section>
           <Notice tone="info"><b>Keep in mind.</b> {info.keep}</Notice>

@@ -358,3 +358,29 @@ a.grow:hover, button.grow:hover { background: #f6faf6; }
   .step { padding: var(--s6); min-height: 240px; }
 }
 @media (max-width: 699px) { .step { grid-template-columns: auto 1fr; column-gap: var(--s4); } .step__top { grid-row: 1 / span 3; flex-direction: column; align-items: flex-start; gap: var(--s2); margin: 0; } .step__cta { grid-column: 2; } }
+
+/* ───────── Month picker (My Bill): stepper + dropdown + totals strip ───────── */
+.monthnav { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s2); align-items: end; margin-bottom: var(--s3); }
+.monthnav .iconbtn { width: 48px; height: 48px; background: var(--white); border: 1px solid var(--border-strong); }
+.monthnav .iconbtn:hover:not(:disabled) { background: var(--mint); border-color: var(--emerald); }
+.monthnav .iconbtn:disabled { opacity: .4; cursor: not-allowed; }
+.monthstrip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s2); align-items: end; margin-bottom: var(--s5); padding: var(--s3) var(--s3) var(--s2); background: var(--white); border: 1px solid var(--border); border-radius: var(--r-lg); }
+.monthstrip button { display: grid; justify-items: center; align-content: end; gap: 6px; min-height: 84px; padding: 0; background: none; border: 0; border-radius: var(--r-sm); color: var(--muted); font-size: var(--fs-caption); font-weight: 600; cursor: pointer; }
+.monthstrip i { display: block; width: min(100%, 30px); height: var(--h); border-radius: 7px 7px 3px 3px; background: var(--mint-2); transform-origin: bottom; animation: grow-y var(--t-slow) var(--ease) both; transition: background var(--t-fast) var(--ease); }
+.monthstrip button:hover i { background: #8fe0ab; }
+.monthstrip button[aria-pressed='true'] { color: var(--forest); }
+.monthstrip button[aria-pressed='true'] i { background: var(--emerald); }
+@keyframes grow-y { from { transform: scaleY(.15); opacity: .4; } }
+
+/* Wide pages: the stepper and the totals strip share one compact row instead of stacking. */
+@container page (min-width: 800px) {
+  .monthpick { display: flex; align-items: center; gap: var(--s4); margin-bottom: var(--s5); }
+  .monthpick .monthnav { flex: 0 0 340px; margin: 0; align-items: center; }
+  .monthpick .monthstrip { flex: 0 1 440px; margin: 0; padding: var(--s2) var(--s3); }
+  .monthpick .monthstrip button { min-height: 60px; }
+  .monthpick .monthstrip i { height: calc(var(--h) * .55); }
+}
+
+/* A month picker never needs more than ~440px: cap both parts so they don't stretch across wide pages. */
+.monthnav, .monthstrip { max-width: 440px; }
+@container page (min-width: 800px) { .monthpick .monthnav { flex: 0 1 340px; } }

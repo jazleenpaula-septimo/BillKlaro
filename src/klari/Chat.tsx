@@ -13,8 +13,8 @@ import { useKlari, type Msg } from './useKlari'
 
 const MAX = 400
 const TOPICS = [
-  'What is the generation charge?', 'How was my consumption calculated?', 'What is the system loss charge?', 'What is the transmission charge?',
-  'What is the distribution charge?', 'What is the total bill made of?', 'Why did my bill increase?', 'Did the rate change?', 'What is a kWh?', 'Estimate 200 kWh',
+  'Did my bill go up?', 'Did my consumption go up?', 'Which charge changed the most?', 'What’s my biggest charge?', 'Show my bill history',
+  'How can I lower my bill?', 'What is the generation charge?', 'How was my consumption calculated?', 'What is a kWh?', 'Estimate 200 kWh',
 ]
 
 export function BillContext({ compact }: { compact?: boolean }) {
@@ -333,7 +333,7 @@ export function KlariDock() {
       <div className={`dock__panel${klariOpen ? ' is-open' : ''}`} role="dialog" aria-label="Klari chat" aria-hidden={!klariOpen} inert={!klariOpen}>
         <span className="dock__grab" aria-hidden="true" />
         <div className="dock__bar">
-          <span className="dock__title">Ask Klari</span>
+          <span className="dock__title"><KlariMark tone="inverse" size={28} />Ask Klari</span>
           {anchor && <IconButton icon="refresh" label="Reset button position" onClick={reset} />}
           <Link className="dock__expand" to="/ask" onClick={() => setKlariOpen(false)}>Open full page<Icon name="external" size={14} /></Link>
           <IconButton icon="x" label="Close chat" onClick={() => { setKlariOpen(false); btn.current?.focus() }} />

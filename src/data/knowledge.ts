@@ -12,7 +12,7 @@ export const FAQ = [
   { q: 'Is this connected to ILPI?', a: 'No. BillKlaro is an independent service and is not affiliated with Iligan Light & Power, Inc. or any electricity provider.' },
   { q: 'Can I pay or submit a complaint?', a: 'No. BillKlaro helps you understand your bill and prepare a question. It does not process payments or file complaints, so use your provider’s official channels for those.' },
   { q: 'What should I bring when asking?', a: 'Use your actual bill, the billing period, your meter readings and a prepared question. BillKlaro can help you write that question.' },
-  { q: 'Can I upload my own bill?', a: 'Not yet. BillKlaro can’t read uploaded documents, so use the bills already in your account: October 2026, July 2026 and June 2026.' },
+  { q: 'Can I upload my own bill?', a: 'Not yet. BillKlaro can’t read uploaded documents, so use the bills already in your account, from April to October 2026.' },
   { q: 'Does Klari know my account?', a: 'Klari only sees the bill you are viewing in BillKlaro. It has no access to payments or your provider’s records.' },
 ]
 
