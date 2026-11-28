@@ -78,7 +78,7 @@
 @keyframes shimmer { to { background-position: -200% 0; } }
 
 /* ───────── Forms ───────── */
-.field { display: grid; gap: var(--s2); min-width: 0; }
+.field { display: grid; align-content: start; gap: var(--s2); min-width: 0; }
 .field label { font-size: var(--fs-small); font-weight: 600; color: var(--ink); }
 .field__opt { font-weight: 400; color: var(--muted); }
 .field__box { position: relative; display: flex; }
