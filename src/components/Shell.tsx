@@ -194,7 +194,7 @@ export function Shell() {
         </main>
         {bp === 'mobile' && <BottomNav />}
       </div>
-      {bp !== 'mobile' && <KlariDock />}
+      <KlariDock />
       <Toaster />
       <Modal
         open={confirmSignOut} onClose={() => setConfirmSignOut(false)} title="Sign out?"

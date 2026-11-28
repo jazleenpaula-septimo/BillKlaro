@@ -84,26 +84,54 @@
 .app--tablet .askpage { height: calc(100dvh - var(--topbar-h) - 2 * var(--s6)); }
 
 
-/* Dock (tablet + desktop) */
-.dock { position: fixed; right: var(--s6); bottom: var(--s6); z-index: 70; display: grid; justify-items: end; gap: var(--s3); pointer-events: none; }
+/* Dock (tablet + desktop). Starts bottom-right, lifted 56px so it clears host badges; draggable (see Chat.tsx). */
+.dock { position: fixed; right: var(--s6); bottom: calc(var(--s6) + 56px); z-index: 70; width: max-content; pointer-events: none; --dock-h: 640px; }
 .dock > * { pointer-events: auto; }
-.dock__panel { width: min(400px, calc(100vw - 2 * var(--s6))); height: min(640px, calc(100dvh - 140px)); display: flex; flex-direction: column; background: var(--white); border: 1px solid var(--border); border-radius: var(--r-xl); box-shadow: var(--shadow-3); overflow: hidden; opacity: 0; visibility: hidden; transform: translateY(16px) scale(.97); transform-origin: bottom right; transition: opacity var(--t-base) var(--ease), transform var(--t-slow) var(--ease), visibility var(--t-slow); }
-.dock__panel.is-open { opacity: 1; visibility: visible; transform: none; }
+.dock.is-settling { transition: left var(--t-slow) var(--ease), top var(--t-slow) var(--ease); }
+.dock__panel { position: absolute; width: min(400px, calc(100vw - 2 * var(--s4))); height: min(var(--dock-h), var(--dock-room, 560px)); display: flex; flex-direction: column; background: var(--white); border: 1px solid var(--border); border-radius: var(--r-xl); box-shadow: var(--shadow-3); overflow: hidden; opacity: 0; visibility: hidden; transform: translateY(16px) scale(.97); transition: opacity var(--t-base) var(--ease), transform var(--t-slow) var(--ease), visibility var(--t-slow); }
+.dock--up .dock__panel { bottom: calc(100% + var(--s3)); transform: translateY(16px) scale(.97); }
+.dock--down .dock__panel { top: calc(100% + var(--s3)); transform: translateY(-16px) scale(.97); }
+.dock--right .dock__panel { right: 0; }
+.dock--left .dock__panel { left: 0; }
+.dock--up.dock--right .dock__panel { transform-origin: bottom right; }
+.dock--up.dock--left .dock__panel { transform-origin: bottom left; }
+.dock--down.dock--right .dock__panel { transform-origin: top right; }
+.dock--down.dock--left .dock__panel { transform-origin: top left; }
+.dock .dock__panel.is-open { opacity: 1; visibility: visible; transform: none; }
 .dock__bar { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s2) var(--s2) var(--s4); background: var(--forest); color: #fff; flex: none; }
 .dock__bar .iconbtn { color: #fff; }
 .dock__bar .iconbtn:hover { background: rgb(255 255 255 / .15); }
 .dock__title { flex: 1; font-weight: 700; }
-.dock__expand { display: inline-flex; align-items: center; gap: 4px; color: var(--mint-2); font-size: var(--fs-caption); font-weight: 600; text-decoration: none; padding: var(--s2); border-radius: var(--r-sm); }
+.dock__expand { display: inline-flex; align-items: center; gap: 4px; color: var(--mint-2); font-size: var(--fs-caption); font-weight: 600; text-decoration: none; padding: var(--s2); border-radius: var(--r-sm); min-height: 44px; }
 .dock__expand:hover { background: rgb(255 255 255 / .12); }
 .dock__panel .chat { flex: 1; min-height: 0; }
-.dock__fab { display: inline-flex; align-items: center; gap: var(--s2); height: 56px; padding: 0 var(--s5) 0 var(--s4); border: 0; border-radius: var(--r-pill); background: var(--emerald); color: #fff; font-weight: 700; box-shadow: var(--shadow-2); transition: background var(--t-fast), transform var(--t-base) var(--ease), box-shadow var(--t-base); }
+.dock__fab { display: inline-flex; align-items: center; gap: var(--s2); height: 56px; padding: 0 var(--s5) 0 var(--s4); border: 0; border-radius: var(--r-pill); background: var(--emerald); color: #fff; font-weight: 700; box-shadow: var(--shadow-2); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transition: background var(--t-fast), transform var(--t-base) var(--ease), box-shadow var(--t-base); }
 .dock__fab:hover { background: var(--emerald-hover); transform: translateY(-2px); box-shadow: var(--shadow-3); }
 .dock__fab:active { transform: scale(.97); }
 .dock__fab.is-open { background: var(--forest); }
-.app--tablet .dock { right: var(--s4); bottom: var(--s4); }
+.dock.is-dragging .dock__fab { cursor: grabbing; transform: scale(1.06); box-shadow: var(--shadow-3); transition: none; animation: none; }
+.dock.is-dragging .dock__panel { transition: none; }
+.app--tablet .dock { right: var(--s4); bottom: calc(var(--s4) + 56px); }
 @media (max-width: 899px) { .dock__label { display: none; } .dock__fab { width: 56px; padding: 0; justify-content: center; } }
 
 /* Large, tall screens get a roomier chat panel. */
 @media (min-width: 1600px) and (min-height: 900px) {
-  .dock__panel { width: min(460px, calc(100vw - 2 * var(--s6))); height: min(760px, calc(100dvh - 140px)); }
+  .dock { --dock-h: 760px; }
+  .dock__panel { width: min(460px, calc(100vw - 2 * var(--s6))); }
+}
+
+/* Launcher wrapper, and the phone bottom sheet. */
+.dock__fabwrap { position: relative; width: max-content; }
+.dock__scrim, .dock__grab { display: none; }
+
+/* Phones: the launcher floats above the tab bar and the chat opens as a bottom sheet, so you keep your place on the page. */
+@media (max-width: 699px) {
+  .dock { right: var(--s4); bottom: calc(var(--bottomnav-h) + var(--safe-b) + var(--s4)); }
+  .dock__scrim { display: block; position: fixed; inset: 0; background: rgb(6 36 28 / .4); opacity: 0; visibility: hidden; transition: opacity var(--t-base) var(--ease), visibility var(--t-base); }
+  .dock__scrim.is-on { opacity: 1; visibility: visible; }
+  .dock .dock__panel, .dock--up .dock__panel, .dock--down .dock__panel { position: fixed; inset: auto 0 0 0; top: auto; width: auto; height: min(88dvh, 720px); border-radius: var(--r-xl) var(--r-xl) 0 0; transform: translateY(100%); }
+  .dock .dock__panel.is-open { transform: none; }
+  .dock__grab { display: block; flex: none; width: 40px; height: 4px; margin: var(--s2) auto 0; border-radius: 2px; background: rgb(255 255 255 / .5); position: absolute; left: 50%; top: 0; transform: translateX(-50%); z-index: 1; }
+  .dock__bar { padding-top: var(--s4); }
+  .app--mobile .page:not(:has(.askpage)) { padding-bottom: 96px; }
 }
