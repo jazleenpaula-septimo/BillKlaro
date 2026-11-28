@@ -8,7 +8,7 @@
 @keyframes pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes arc { from { stroke-dasharray: 0 var(--c); } }
 @keyframes tick { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes spark { 0% { box-shadow: 0 0 0 0 rgb(21 128 61 / .45), var(--shadow-2); } 70%, 100% { box-shadow: 0 0 0 16px rgb(21 128 61 / 0), var(--shadow-2); } }
+@keyframes spark { 0% { box-shadow: 0 0 0 3px var(--cream), 0 0 0 3px rgb(6 78 59 / .45), var(--shadow-2); } 70%, 100% { box-shadow: 0 0 0 3px var(--cream), 0 0 0 19px rgb(6 78 59 / 0), var(--shadow-2); } }
 @keyframes slide-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes slide-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 

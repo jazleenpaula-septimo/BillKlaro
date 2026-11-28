@@ -135,3 +135,9 @@
   .dock__bar { padding-top: var(--s4); }
   .app--mobile .page:not(:has(.askpage)) { padding-bottom: 96px; }
 }
+
+/* The launcher uses a darker forest tone with a cream ring, so it never blends into green buttons or cards beneath it. */
+.dock__fab { background: var(--forest); box-shadow: 0 0 0 3px var(--cream), var(--shadow-2); }
+.dock__fab:hover { background: #0a5f47; box-shadow: 0 0 0 3px var(--cream), var(--shadow-3); }
+.dock__fab.is-open { background: var(--emerald); }
+.dock.is-dragging .dock__fab { box-shadow: 0 0 0 3px var(--cream), var(--shadow-3); }

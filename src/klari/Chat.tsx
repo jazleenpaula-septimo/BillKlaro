@@ -203,44 +203,56 @@ const TOP_LIMIT = 72
 /** On phones the button must stay above the bottom tab bar. */
 const bottomReserve = () => (window.matchMedia('(max-width: 699px)').matches ? 84 : EDGE / 2)
 interface Pos { x: number; y: number }
+/** Saved placement: which side, and how far down (0–1 of the window height). Never a raw x, so any window size stays valid. */
+interface Anchor { side: 'left' | 'right'; y: number }
+
+/** Reads the saved placement, converting the older pixel format ({x, y}) if it is found. */
+function loadAnchor(): Anchor | null {
+  const raw = load<Record<string, unknown> | null>(DOCK_KEY, null)
+  if (!raw) return null
+  if (raw.side === 'left' || raw.side === 'right') return { side: raw.side, y: Math.min(Math.max(Number(raw.y) || 0.5, 0), 1) }
+  if (typeof raw.x === 'number' && typeof raw.y === 'number') {
+    return { side: raw.x + 28 < document.documentElement.clientWidth / 2 ? 'left' : 'right', y: Math.min(Math.max(raw.y / window.innerHeight, 0), 1) }
+  }
+  return null
+}
 
 /**
- * Floating launcher + side panel for tablet and desktop. It starts bottom-right, lifted clear of host badges so it is
- * visible straight away. Drag it anywhere: it snaps to the nearest side and the position is remembered. Keyboard:
- * hold Shift and use the arrow keys. The panel opens on whichever side has room.
+ * Floating launcher + panel. It starts bottom-right, lifted clear of host badges so it is visible straight away.
+ * Drag it up or down and to either side: on release it snaps to the nearest side edge (left or right only) and that
+ * choice is remembered, so it stays on an edge when the window is resized or switches between phone and desktop.
+ * Keyboard: hold Shift and use the arrow keys. The panel opens toward the side and direction that have room.
  */
 export function KlariDock() {
   const { klariOpen, setKlariOpen } = useApp()
   const loc = useLocation()
   const btn = useRef<HTMLButtonElement>(null)
-  const [pos, setPos] = useState<Pos | null>(() => load<Pos | null>(DOCK_KEY, null))
+  const [anchor, setAnchor] = useState<Anchor | null>(loadAnchor)
+  const [free, setFree] = useState<Pos | null>(null) // pixel position, only while dragging or snapping
   const [view, setView] = useState(() => ({ w: document.documentElement.clientWidth, h: window.innerHeight }))
   const [dragging, setDragging] = useState(false)
   const [settling, setSettling] = useState(false)
   const drag = useRef<{ sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null)
   const justDragged = useRef(false)
-  const posRef = useRef(pos)
-  posRef.current = pos
+  const freeRef = useRef(free)
+  freeRef.current = free
+  const anchorRef = useRef(anchor)
+  anchorRef.current = anchor
   const onAsk = loc.pathname.startsWith('/ask')
 
   const size = () => { const r = btn.current?.getBoundingClientRect(); return { w: r?.width || 56, h: r?.height || 56 } }
-  const clamp = (p: Pos, vw = document.documentElement.clientWidth, vh = window.innerHeight): Pos => {
-    const { w, h } = size()
-    return {
-      x: Math.min(Math.max(p.x, EDGE / 2), Math.max(vw - w - EDGE / 2, EDGE / 2)),
-      y: Math.min(Math.max(p.y, TOP_LIMIT), Math.max(vh - h - bottomReserve(), TOP_LIMIT)),
-    }
+  const clampY = (y: number, vh = window.innerHeight) => Math.min(Math.max(y, TOP_LIMIT), Math.max(vh - size().h - bottomReserve(), TOP_LIMIT))
+  const clamp = (p: Pos): Pos => {
+    const { w } = size()
+    const vw = document.documentElement.clientWidth
+    return { x: Math.min(Math.max(p.x, EDGE / 2), Math.max(vw - w - EDGE / 2, EDGE / 2)), y: clampY(p.y) }
   }
   const origin = (): Pos => { const r = btn.current!.getBoundingClientRect(); return { x: r.left, y: r.top } }
-  const settle = () => { setSettling(true); window.setTimeout(() => setSettling(false), 380) }
-  const commit = (p: Pos) => { setPos(p); save(DOCK_KEY, p) }
+  const edgeX = (side: 'left' | 'right') => (side === 'left' ? EDGE : document.documentElement.clientWidth - size().w - EDGE)
+  const commit = (a: Anchor | null) => { setAnchor(a); if (a) save(DOCK_KEY, a); else remove(DOCK_KEY) }
 
   useEffect(() => {
-    const fit = () => {
-      setView({ w: document.documentElement.clientWidth, h: window.innerHeight })
-      setPos((p) => (p ? clamp(p) : p))
-    }
-    fit()
+    const fit = () => setView({ w: document.documentElement.clientWidth, h: window.innerHeight })
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
   }, [])
@@ -269,7 +281,7 @@ export function KlariDock() {
       setDragging(true)
       setSettling(false)
     }
-    setPos(clamp({ x: d.ox + dx, y: d.oy + dy }))
+    setFree(clamp({ x: d.ox + dx, y: d.oy + dy }))
   }
   const onPointerUp = (e: ReactPointerEvent<HTMLButtonElement>) => {
     const d = drag.current
@@ -280,32 +292,39 @@ export function KlariDock() {
     setDragging(false)
     justDragged.current = true
     window.setTimeout(() => { justDragged.current = false }, 0)
-    const p = posRef.current
-    if (p) {
-      const { w } = size()
-      settle()
-      commit(clamp({ x: p.x + w / 2 < document.documentElement.clientWidth / 2 ? EDGE : document.documentElement.clientWidth - w - EDGE, y: p.y }))
-    }
+    const f = freeRef.current
+    if (!f) return
+    // Snap to the nearest side edge, then hand the position over to the saved (side + height) form.
+    const side: 'left' | 'right' = f.x + size().w / 2 < document.documentElement.clientWidth / 2 ? 'left' : 'right'
+    const y = clampY(f.y)
+    setSettling(true)
+    setFree({ x: edgeX(side), y })
+    window.setTimeout(() => {
+      commit({ side, y: y / window.innerHeight })
+      setFree(null)
+      setSettling(false)
+    }, 400)
   }
   const onKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
-    const step = 24
-    const d = ({ ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] } as Record<string, number[]>)[e.key]
-    if (!e.shiftKey || !d) return
+    if (!e.shiftKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return
     e.preventDefault()
-    const base = posRef.current ?? origin()
-    settle()
-    commit(clamp({ x: base.x + d[0], y: base.y + d[1] }))
+    const cur: Anchor = anchorRef.current ?? { side: 'right', y: clampY(origin().y) / window.innerHeight }
+    const y = clampY(cur.y * window.innerHeight + (e.key === 'ArrowUp' ? -24 : e.key === 'ArrowDown' ? 24 : 0))
+    commit({ side: e.key === 'ArrowLeft' ? 'left' : e.key === 'ArrowRight' ? 'right' : cur.side, y: y / window.innerHeight })
   }
-  const reset = () => { settle(); setPos(null); remove(DOCK_KEY); btn.current?.focus() }
+  const reset = () => { commit(null); btn.current?.focus() }
 
-  // The panel opens toward the side and direction that have room.
-  const side: 'left' | 'right' = pos && pos.x + 28 < view.w / 2 ? 'left' : 'right'
-  const vert: 'up' | 'down' = !pos || pos.y + 28 > view.h / 2 ? 'up' : 'down'
-  const room = pos ? (vert === 'up' ? pos.y - 20 : view.h - pos.y - 56 - 20) : view.h - 150
-  const style = {
-    ...(pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : {}),
-    ['--dock-room' as string]: `${Math.max(room, 240)}px`,
-  } as CSSProperties
+  // Where the button is right now, and which way the panel should open.
+  const side: 'left' | 'right' = free ? (free.x + 28 < view.w / 2 ? 'left' : 'right') : anchor?.side ?? 'right'
+  const topPx = free ? free.y : anchor ? clampY(anchor.y * view.h, view.h) : null
+  const vert: 'up' | 'down' = topPx === null || topPx + 28 > view.h / 2 ? 'up' : 'down'
+  const room = topPx === null ? view.h - 150 : vert === 'up' ? topPx - 20 : view.h - topPx - 56 - 20
+  const place: CSSProperties = free
+    ? { left: free.x, top: free.y, right: 'auto', bottom: 'auto' }
+    : anchor
+      ? { top: topPx ?? undefined, bottom: 'auto', ...(side === 'left' ? { left: EDGE, right: 'auto' } : { right: EDGE, left: 'auto' }) }
+      : {}
+  const style = { ...place, ['--dock-room' as string]: `${Math.max(room, 240)}px` } as CSSProperties
 
   if (onAsk) return null
   return (
@@ -315,13 +334,13 @@ export function KlariDock() {
         <span className="dock__grab" aria-hidden="true" />
         <div className="dock__bar">
           <span className="dock__title">Ask Klari</span>
-          {pos && <IconButton icon="refresh" label="Reset button position" onClick={reset} />}
+          {anchor && <IconButton icon="refresh" label="Reset button position" onClick={reset} />}
           <Link className="dock__expand" to="/ask" onClick={() => setKlariOpen(false)}>Open full page<Icon name="external" size={14} /></Link>
           <IconButton icon="x" label="Close chat" onClick={() => { setKlariOpen(false); btn.current?.focus() }} />
         </div>
         {klariOpen && <ChatView variant="panel" onNavigate={() => setKlariOpen(false)} />}
       </div>
-      <span id="dock-hint" className="sr-only">Drag to move this button, or hold Shift and use the arrow keys.</span>
+      <span id="dock-hint" className="sr-only">Drag to move this button up, down or to the other side, or hold Shift and use the arrow keys.</span>
       <div className="dock__fabwrap">
         <button
           ref={btn} type="button" className={`dock__fab${klariOpen ? ' is-open' : ''}`} aria-expanded={klariOpen} aria-describedby="dock-hint"
