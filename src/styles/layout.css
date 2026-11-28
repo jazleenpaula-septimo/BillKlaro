@@ -95,6 +95,7 @@
 .auth__brand { display: none; }
 .auth__main { display: grid; place-items: start center; padding: var(--s6) var(--s4) var(--s12); }
 .auth__card { width: min(100%, 460px); display: grid; gap: var(--s4); align-content: start; animation: page-in var(--t-slow) var(--ease); }
+.auth__back { display: inline-flex; align-items: center; justify-self: start; gap: var(--s1); white-space: nowrap; }
 .auth__mobilelogo { padding-bottom: var(--s2); }
 .auth__h1 { font-size: var(--fs-display); line-height: 1.1; letter-spacing: -.02em; color: var(--forest); font-weight: 750; }
 .stack { display: grid; gap: var(--s3); }

@@ -137,6 +137,21 @@ export const TextArea = forwardRef<HTMLTextAreaElement, FieldShell & TextareaHTM
   )
 })
 
+export function Checkbox({ checked, onChange, error, children, id }: { checked: boolean; onChange: (v: boolean) => void; error?: string; children: ReactNode; id?: string }) {
+  const auto = useId()
+  const fid = id ?? auto
+  return (
+    <div className={`check${error ? ' has-error' : ''}`}>
+      <label className="check__row" htmlFor={fid}>
+        <input id={fid} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-invalid={!!error || undefined} aria-describedby={error ? `${fid}-e` : undefined} />
+        <span className="check__box" aria-hidden="true"><Icon name="check" size={16} /></span>
+        <span className="check__text">{children}</span>
+      </label>
+      {error && <p id={`${fid}-e`} className="field__error" role="alert"><Icon name="alert" size={16} />{error}</p>}
+    </div>
+  )
+}
+
 export function SelectField({ label, children, className = '', hideLabel, ...rest }: { label: string; hideLabel?: boolean } & SelectHTMLAttributes<HTMLSelectElement>) {
   const id = useId()
   return (
@@ -204,7 +219,7 @@ export function Pagination({ page, pages, onChange }: { page: number; pages: num
 }
 
 /* ───────── Modal (centered dialog on large screens, bottom sheet on mobile) ───────── */
-export function Modal({ open, onClose, title, children, actions }: { open: boolean; onClose: () => void; title: string; children?: ReactNode; actions?: ReactNode }) {
+export function Modal({ open, onClose, title, children, actions, size = 'md' }: { open: boolean; onClose: () => void; title: string; children?: ReactNode; actions?: ReactNode; size?: 'md' | 'lg' }) {
   const ref = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const [mounted, setMounted] = useState(open)
@@ -241,7 +256,7 @@ export function Modal({ open, onClose, title, children, actions }: { open: boole
   if (!mounted) return null
   return createPortal(
     <div className={`modal${shown ? ' is-shown' : ''}`} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div ref={ref} className="modal__panel" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div ref={ref} className={`modal__panel${size === 'lg' ? ' modal__panel--lg' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <span className="modal__grab" aria-hidden="true" />
         <h2 id={titleId}>{title}</h2>
         {children && <div className="modal__body">{children}</div>}

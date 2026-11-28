@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Logo, Mark } from '../components/Brand'
 import { Icon } from '../components/Icon'
-import { Button, LinkButton, Notice, TextField, useTitle } from '../components/ui'
+import { Button, Checkbox, LinkButton, Modal, Notice, TextField, useTitle } from '../components/ui'
+import { TERMS, TERMS_UPDATED } from '../data/terms'
 import { useApp } from '../state/AppState'
 import { load, save } from '../lib/storage'
 import type { User } from '../state/AppState'
@@ -28,7 +29,7 @@ function AuthFrame({ children, back }: { children: React.ReactNode; back?: strin
       </aside>
       <main className="auth__main" id="main">
         <div className="auth__card">
-          {back && <Link to={back} className="pagehead__back"><Icon name="left" size={18} />Back</Link>}
+          {back && <Link to={back} className="auth__back"><Icon name="left" size={18} />Back</Link>}
           <div className="auth__mobilelogo"><Logo size={34} withKlari /></div>
           {children}
         </div>
@@ -115,6 +116,8 @@ export function SignUp() {
   const [errs, setErrs] = useState<Record<string, string>>({})
   const [banner, setBanner] = useState('')
   const [busy, setBusy] = useState(false)
+  const [agree, setAgree] = useState(false)
+  const [termsOpen, setTermsOpen] = useState(false)
   if (user) return <Navigate to={landing()} replace />
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF((s) => ({ ...s, [k]: e.target.value }))
 
@@ -132,6 +135,7 @@ export function SignUp() {
     if (!f.pw2) n.pw2 = 'Confirm your password.'
     const mismatch = f.pw && f.pw2 && f.pw !== f.pw2
     if (mismatch) n.pw2 = 'Passwords don’t match.'
+    if (!agree) n.terms = 'Please accept the Terms & Conditions to continue.'
     setErrs(n)
     const missing = ['first', 'last', 'email', 'mobile', 'pw', 'pw2'].some((k) => !f[k as keyof typeof f])
     setBanner(missing ? 'Complete all fields before continuing.' : mismatch ? 'Your passwords don’t match. Please enter them again.' : '')
@@ -160,8 +164,29 @@ export function SignUp() {
           <TextField label="Password" type="password" autoComplete="new-password" value={f.pw} error={errs.pw} hint="Use at least 8 characters for your password." onChange={set('pw')} />
           <TextField label="Confirm password" type="password" autoComplete="new-password" value={f.pw2} error={errs.pw2} onChange={set('pw2')} />
         </div>
+        <Checkbox checked={agree} onChange={(v) => { setAgree(v); if (v) setErrs((e) => ({ ...e, terms: '' })) }} error={errs.terms}>
+          I agree to the{' '}
+          <button type="button" className="textlink" onClick={(e) => { e.preventDefault(); setTermsOpen(true) }}>Terms &amp; Conditions</button>.
+        </Checkbox>
         <Button type="submit" block loading={busy}>Sign up</Button>
       </form>
+      <Modal
+        open={termsOpen} onClose={() => setTermsOpen(false)} title="Terms & Conditions" size="lg"
+        actions={<>
+          <Button block onClick={() => { setAgree(true); setErrs((e) => ({ ...e, terms: '' })); setTermsOpen(false) }}>I agree</Button>
+          <Button variant="secondary" block onClick={() => setTermsOpen(false)}>Close</Button>
+        </>}
+      >
+        <p className="terms__meta">Last updated {TERMS_UPDATED}</p>
+        <div className="terms" tabIndex={0} aria-label="Terms and conditions text" ref={(el) => { if (el) el.scrollTop = 0 }}>
+          {TERMS.map((t, i) => (
+            <section key={t.title}>
+              <h3><span className="num">{i + 1}.</span> {t.title}</h3>
+              <p>{t.text}</p>
+            </section>
+          ))}
+        </div>
+      </Modal>
       <p className="center muted">Already have an account? <Link to="/sign-in">Sign in</Link></p>
     </AuthFrame>
   )
