@@ -332,3 +332,29 @@ a.grow:hover, button.grow:hover { background: #f6faf6; }
 .sectiontitle, .section__head h2, .home__actions h2 { font-size: var(--fs-h2); font-weight: 650; line-height: 1.3; }
 .sectiontitle { margin-bottom: var(--s3); }
 .idcard h2 { font-weight: 650; }
+
+/* ───────── Onboarding (How BillKlaro works) ───────── */
+.onboard, .onboard__foot { max-width: 1120px; }
+.onboard { display: grid; gap: var(--s4); }
+.step { display: grid; gap: var(--s3); align-content: start; height: 100%; padding: var(--s5); background: var(--white); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-1); text-decoration: none; color: var(--ink); transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-base) var(--ease), transform var(--t-base) var(--ease); }
+.step:hover { border-color: var(--emerald); box-shadow: var(--shadow-2); transform: translateY(-2px); }
+.step__top { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s2); }
+.step__icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: var(--r-md); background: var(--mint); color: var(--emerald); transition: background var(--t-fast) var(--ease), transform var(--t-base) var(--ease); }
+.step:hover .step__icon { background: var(--mint-2); transform: scale(1.06); }
+.step__n { font-size: 2rem; font-weight: 750; line-height: 1; color: var(--emerald); opacity: .35; letter-spacing: -.02em; }
+.step__t { font-size: var(--fs-h3); font-weight: 650; line-height: 1.3; }
+.step__d { color: var(--muted); }
+.step__cta { display: inline-flex; align-items: center; gap: 4px; margin-top: var(--s2); font-weight: 650; font-size: var(--fs-small); color: var(--emerald); }
+.step__cta svg { transition: transform var(--t-fast) var(--ease); }
+.step:hover .step__cta svg { transform: translateX(3px); }
+.onboard__foot { display: grid; gap: var(--s4); margin-top: var(--s5); align-items: center; }
+.onboard > li { min-width: 0; animation: rise var(--t-slow) var(--ease) both; }
+.onboard > li:nth-child(2) { animation-delay: 70ms; }
+.onboard > li:nth-child(3) { animation-delay: 140ms; }
+@container page (min-width: 800px) {
+  .onboard { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .onboard__foot { grid-template-columns: minmax(0, 1fr) auto; gap: var(--s6); }
+  .onboard__foot .btn { min-width: 220px; }
+  .step { padding: var(--s6); min-height: 240px; }
+}
+@media (max-width: 699px) { .step { grid-template-columns: auto 1fr; column-gap: var(--s4); } .step__top { grid-row: 1 / span 3; flex-direction: column; align-items: flex-start; gap: var(--s2); margin: 0; } .step__cta { grid-column: 2; } }

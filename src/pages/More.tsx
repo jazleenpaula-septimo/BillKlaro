@@ -128,20 +128,29 @@ export function IntroPage() {
   useTitle('How BillKlaro works')
   const nav = useNavigate()
   const steps = [
-    { n: '01', t: 'Learn each charge', d: 'Tap a bill component for a plain-language explanation.' },
-    { n: '02', t: 'See the difference', d: 'Compare June and July totals, consumption, and itemised charges.' },
-    { n: '03', t: 'Prepare your question', d: 'Review and edit a clear question before asking your service provider.' },
+    { n: '01', icon: 'bolt', to: '/understand', t: 'Learn each charge', d: 'Tap any part of your bill for a plain-language explanation.', cta: 'See the charges' },
+    { n: '02', icon: 'chart', to: '/compare', t: 'See the difference', d: 'Compare June and July totals, consumption and itemised charges.', cta: 'Compare months' },
+    { n: '03', icon: 'edit', to: '/questions/new', t: 'Prepare your question', d: 'Review and edit a clear question before asking your service provider.', cta: 'Prepare a question' },
   ]
+  const done = () => save('bk.intro', true)
   return (
     <>
-      <PageHeader icon="sparkle" title="A little clarity goes a long way" eyebrow="Understand. Compare. Clarify." />
-      <div className="narrow">
-        <ol className="intro">
-          {steps.map((s) => <li key={s.n}><span className="intro__n num">{s.n}</span><div><h2 className="h3">{s.t}</h2><p className="muted">{s.d}</p></div></li>)}
-        </ol>
+      <PageHeader icon="sparkle" title="A little clarity goes a long way" eyebrow="Understand. Compare. Clarify." lead="Three steps to make sense of your electricity bill. Start anywhere." />
+      <ol className="onboard">
+        {steps.map((s) => (
+          <li key={s.n}>
+            <Link to={s.to} className="step" onClick={done}>
+              <span className="step__top"><span className="step__icon"><Icon name={s.icon} size={24} /></span><span className="step__n num">{s.n}</span></span>
+              <h2 className="step__t">{s.t}</h2>
+              <p className="step__d">{s.d}</p>
+              <span className="step__cta">{s.cta}<Icon name="right" size={16} /></span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+      <div className="onboard__foot">
         <Notice tone="info" icon="shield">BillKlaro explains your bill. It doesn’t process payments or contact your provider, so use your provider’s official channels for those.</Notice>
-        <Button block onClick={() => { save('bk.intro', true); nav('/') }}>Start exploring</Button>
-        <HelpAside questions={['What can you do?', 'What is a kWh?']} />
+        <Button onClick={() => { done(); nav('/') }}>Start exploring</Button>
       </div>
     </>
   )
